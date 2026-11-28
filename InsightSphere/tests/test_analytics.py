@@ -167,6 +167,8 @@ def test_highlights_lead_with_revenue_and_quote_real_numbers(sample):
     assert items[0]["title"] == f"Revenue up {growth * 100:.1f}% vs LY"
     assert all(i["tone"] in {"good", "bad", "warn", "info"} for i in items)
     assert insights.highlights(cur, None, "vs LY") == []
+    movers = insights.highlights(cur, prev, "vs LY", headline=False, dims=(("category", "Category"),))
+    assert movers and not any(i["title"].startswith(("Revenue", "Profit margin")) for i in movers)
 
 
 def test_kpi_series_matches_kpis_month_by_month(sample):

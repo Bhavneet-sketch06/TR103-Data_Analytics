@@ -61,14 +61,14 @@ def test_sales_takeaways(sample):
     items = insights.sales_takeaways(cur, df[df["order_date"] <= w.end])
     titles = " | ".join(i["title"] for i in items)
     assert "Technology brings in the most money" in titles
-    assert "products lost money" in titles
+    assert "Loss-making products cost you" in titles
     assert "Sales peak in November" in titles
 
 
 def test_region_takeaways(sample):
     _, _, cur, prev = sample
     titles = [i["title"] for i in insights.region_takeaways(cur, prev, "vs last year")]
-    assert titles[0] == "West is the biggest region"
+    assert titles[0] == "California is the best state"     # the region tiles already show West leads
     assert "Central keeps the least profit" in titles
     assert "9 states lose money" in titles
     assert not any("Central sales fell" in t for t in titles)     # a 0.2% dip isn't news
@@ -78,7 +78,7 @@ def test_operations_takeaways(sample):
     _, _, cur, _ = sample
     items = insights.operations_takeaways(cur)
     assert items[0]["tone"] == "bad" and "21–30%" in items[0]["title"]
-    assert any("ship in 3.9 days" in i["title"] for i in items)
+    assert any(i["title"] == "Standard Class is the slowest way to ship" for i in items)
 
 
 def test_customer_takeaways(sample):
@@ -88,7 +88,8 @@ def test_customer_takeaways(sample):
     before = customers.summary(prev, hist[hist["order_date"] <= w.prev_end], w.prev_start)
     segments = customers.segment_summary(customers.rfm(hist, as_of=w.end))
     items = insights.customer_takeaways(now, before, segments, 0.12)
-    assert items[0]["title"] == "693 customers bought in this period"
+    assert "best customers bring in" in items[0]["title"]
+    assert not any("customers bought in this period" in i["title"] for i in items)   # the tiles show the count
     assert any(i["title"] == "Customers come back" for i in items)
     assert any("gone quiet" in i["title"] for i in items)
 
@@ -96,8 +97,10 @@ def test_customer_takeaways(sample):
 def test_forecast_takeaways(sample):
     df = sample[0]
     items = insights.forecast_takeaways(forecasting.run(df, "revenue", "Month", 6))
-    assert items[0]["title"].startswith("Expect about $347.1K of sales in the next 6 months")
-    assert any("Past forecasts were off by about 23%" in i["title"] for i in items)
+    titles = [i["title"] for i in items]
+    assert titles[0].startswith("Quietest month ahead")
+    assert "Use it as a guide, not a promise" in titles
+    assert not any("$347.1K" in t for t in titles)        # the tiles already show the total and range
 
 
 def test_breakdown_and_trend_lines(sample):

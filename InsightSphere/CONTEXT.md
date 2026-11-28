@@ -20,6 +20,10 @@ The original plan file: `C:\Users\bhavn\.claude\plans\indexed-toasting-fog.md`.
 
 - **Push as you go.** Commit and push every finished step to GitHub (see "Git and GitHub" below) without being asked. Never force-push.
 - **Plain language everywhere.** The user isn't technical. Avoid jargon ("vs last year", not "vs LY"; "pts", not "pp"; "Method / Typical error", not "model / MASE"). Pages should say what to conclude: profit or loss, up or down, what to do.
+- **One job per page, nothing said twice.** Each page answers one question (Overview: is the business
+  doing well; Sales: products; Customers: customers; Regions: places; Operations: discounts and shipping;
+  Forecast: the future). Takeaways add meaning to the tiles instead of restating their numbers, and
+  cards don't repeat the takeaways. Before adding anything, check it isn't already on another page.
 - **Never present made-up numbers.** Every sentence and figure must be computed from the data.
 - **"Clean SaaS" look** (Stripe/Linear-like) with designed light and dark themes, plus gentle motion: cards rise in, tiles lift on hover, insights sit in highlighted callouts. Keep text large enough to read at a glance. Check UI changes in **both themes**, and at 1440, 1280, 768 and 390 px.
 - **The app starts empty.** Nothing is analysed until a file is uploaded, or until "Try sample data" is pressed on purpose.
@@ -97,16 +101,19 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
   - A "Bottom line" verdict banner.
   - KPI tiles (change vs the comparison period, sparkline, target progress).
   - A trend chart with a bold conclusion line.
-  - "Alerts and changes" (anomalies plus highlights).
-  - Revenue by category and region; clicking a bar filters every page.
-  - Top movers.
+  - "Alerts and changes": unusual months, then category and sub-category movers
+    (`highlights(headline=False)`; revenue and margin are already in the verdict and tiles).
   - **Download report**.
-- **Sales:** takeaways, a treemap colored by margin, Pareto/ABC, a seasonality heatmap, loss-makers, and a product table.
-- **Customers:** takeaways, RFM segments, "Do customers come back?" cohorts, new vs returning, and top customers.
-- **Regions:** region tiles, takeaways, a US map (revenue or margin), a state ranking with a Making/Losing money column, a breakdown table, and a state explorer.
-- **Operations:** takeaways, discount bands vs margin, loss lines by band, discount vs margin scatter, ship modes, and ship time.
+- **Sales:** product tiles (items sold, products sold, price per item, products losing money), takeaways,
+  product mix treemap, biggest loss-makers, seasonality, and "Look up any product" (collapsed).
+- **Customers:** 4 customer tiles, takeaways, RFM segments, new vs returning, and top customers.
+- **Regions:** region tiles, takeaways, a US map (revenue or margin), a state ranking with a Profit/Loss
+  column, and a state explorer.
+- **Operations:** 5 tiles, takeaways, margin by discount band, discount vs margin scatter, ship modes,
+  and how long orders take.
 - **Forecast:**
-  - Takeaways, a forecast chart with ranges, the method comparison, values and Save run.
+  - Tiles (next N months, likely range, busiest month ahead, typical error), 2 takeaways (quietest
+    month, how far to trust it), a forecast chart with ranges, the method comparison, values and Save run.
   - **What-if** tab: sliders and a waterfall with a one-sentence result.
   - **Saved runs** tab: compare runs, and delete with confirmation.
 - **Data:** upload or try the sample, Remove dataset, health checks, the mapping table, an explorer with CSV/Excel export, and monthly targets.

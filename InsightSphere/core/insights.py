@@ -29,14 +29,19 @@ def _pct(v: float | None) -> str:
     return "" if v is None or pd.isna(v) else f" ({v * 100:+.1f}%)"
 
 
-def highlights(cur: pd.DataFrame, prev: pd.DataFrame | None, period: str, limit: int = 5) -> list[dict]:
-    """Headline changes and the biggest movers versus the comparison period."""
+def highlights(cur: pd.DataFrame, prev: pd.DataFrame | None, period: str, limit: int = 5, *,
+               headline: bool = True,
+               dims=(("category", "Category"), ("sub_category", "Sub-category"), ("region", "Region"))) -> list[dict]:
+    """
+    Headline changes and the biggest movers versus the comparison period.
+    headline=False leaves out revenue and margin (for pages whose tiles already show them).
+    """
     if prev is None or prev.empty or cur.empty:
         return []
     items = []
     now, before = metrics.kpis(cur), metrics.kpis(prev)
 
-    rev = metrics.change(now["revenue"], before["revenue"])
+    rev = metrics.change(now["revenue"], before["revenue"]) if headline else None
     if rev is not None:
         items.append({
             "tone": "good" if rev >= 0 else "bad",
@@ -44,7 +49,7 @@ def highlights(cur: pd.DataFrame, prev: pd.DataFrame | None, period: str, limit:
             "body": f"{_money(now['revenue'].value - before['revenue'].value)[1:]} "
                     f"{'more' if rev >= 0 else 'less'} than the comparison period.",
         })
-    if "margin" in now:
+    if headline and "margin" in now:
         pp = metrics.change(now["margin"], before["margin"])
         if pp is not None and abs(pp) >= 0.005:
             items.append({
@@ -53,7 +58,7 @@ def highlights(cur: pd.DataFrame, prev: pd.DataFrame | None, period: str, limit:
                 "body": f"Now {now['margin'].value * 100:.1f}%, from {before['margin'].value * 100:.1f}%.",
             })
 
-    for dim, label in (("category", "Category"), ("sub_category", "Sub-category"), ("region", "Region")):
+    for dim, label in dims:
         if dim not in cur:
             continue
         movers = metrics.top_movers(cur, prev, dim, "revenue", n=50)
@@ -221,9 +226,9 @@ def sales_takeaways(cur: pd.DataFrame, history: pd.DataFrame) -> list[dict]:
             per = cur.groupby("product", observed=True)["profit"].sum()
             losing = per[per < 0].sort_values()
             if len(losing):
-                items.append({"tone": "bad", "title": f"{len(losing):,} products lost money",
-                              "body": f"{money(-losing.sum())} lost in total. Worst: {losing.index[0]} "
-                                      f"({money(losing.iloc[0])}). Check their prices and discounts."})
+                items.append({"tone": "bad", "title": f"Loss-making products cost you {money(-losing.sum())}",
+                              "body": f"The worst is {losing.index[0]} ({money(losing.iloc[0])}). "
+                                      "Check their prices and discounts."})
             else:
                 items.append({"tone": "good", "title": "Every product made a profit",
                               "body": "No product lost money in this period."})
@@ -247,18 +252,17 @@ def customer_takeaways(now: dict, before: dict | None, segments: pd.DataFrame,
                        top10_share: float | None) -> list[dict]:
     """now/before: customers.summary(); segments: customers.segment_summary()."""
     items = []
-    change = None
-    if before and before.get("customers"):
-        change = (now["customers"] - before["customers"]) / before["customers"]
-    items.append({"tone": "good" if (change or 0) > 0.02 else "bad" if (change or 0) < -0.02 else "info",
-                  "title": f"{now['customers']:,} customers bought in this period",
-                  "body": (f"That's {_change_words(change)} on the comparison period. " if change is not None else "")
-                          + f"{now['new']:,} of them were buying for the first time."})
+    best = segments[segments["segment"] == "Champions"]
+    if len(best) and best["customers"].sum() > 0:
+        items.append({"tone": "good",
+                      "title": f"{int(best['customers'].sum()):,} best customers bring in "
+                               f"{share(best['revenue_share'].sum())} of revenue",
+                      "body": "They bought recently, buy often and spend the most. Keep them happy."})
     rate = now.get("repeat_rate")
     if rate is not None:
         if rate >= 0.6:
             items.append({"tone": "good", "title": "Customers come back",
-                          "body": f"{share(rate)} of them have ordered more than once. Loyalty is strong."})
+                          "body": "Most have ordered more than once, so loyalty is strong."})
         elif rate < 0.3:
             items.append({"tone": "warn", "title": "Most customers buy only once",
                           "body": f"Only {share(rate)} have ordered more than once. A follow-up offer after the "
@@ -288,16 +292,13 @@ def customer_takeaways(now: dict, before: dict | None, segments: pd.DataFrame,
 def region_takeaways(cur: pd.DataFrame, prev: pd.DataFrame | None, period: str) -> list[dict]:
     items = []
     has_prev = prev is not None and not prev.empty
+    if "state" in cur:
+        states = metrics.breakdown(cur, "state")
+        top = states.iloc[0]
+        items.append({"tone": "info", "title": f"{top['state']} is the best state",
+                      "body": f"{money(top['revenue'])}, {share(top['share'])} of all sales on its own."})
     if "region" in cur:
         table = metrics.breakdown(cur, "region")
-        lead = table.iloc[0]
-        body = f"{money(lead['revenue'])}, {share(lead['share'])} of all sales."
-        if has_prev:
-            before = prev.groupby("region", observed=True)["revenue"].sum()
-            if before.get(lead["region"]):
-                change = (lead["revenue"] - before[lead["region"]]) / before[lead["region"]]
-                body += f" Sales {_change_words(change)} {period}."
-        items.append({"tone": "info", "title": f"{lead['region']} is the biggest region", "body": body})
         if "margin" in table and len(table) > 1:
             worst = table.sort_values("margin").iloc[0]
             items.append({"tone": "bad" if worst["margin"] < 0 else "warn",
@@ -358,19 +359,17 @@ def operations_takeaways(cur: pd.DataFrame) -> list[dict]:
                 items.append({"tone": "bad", "title": f"{worst.name} is the biggest drag",
                               "body": f"Discounted {share(worst['discount'])} on average and losing "
                                       f"{money(-worst['profit'])} ({pct1(worst['margin'])} margin)."})
-    if {"ship_days", "order_id"} <= set(cur.columns):
-        per_order = cur.groupby("order_id", observed=True)["ship_days"].max().dropna()
-        if len(per_order):
-            slow = (per_order > 5).mean()
-            body = f"{share(slow)} of orders take more than 5 days."
-            if "ship_mode" in cur:
-                modes = operations.shipping_summary(cur)
-                fast, slowest = modes.iloc[0], modes.iloc[-1]
-                body += (f" {fast['ship_mode']} is fastest ({fast['avg_days']:.1f} days); "
-                         f"{slowest['ship_mode']} is slowest ({slowest['avg_days']:.1f} days) and carries "
-                         f"{share(slowest['order_share'])} of orders.")
-            items.append({"tone": "warn" if slow > 0.25 else "info",
-                          "title": f"Orders ship in {per_order.mean():.1f} days on average", "body": body})
+    if {"ship_days", "order_id", "ship_mode"} <= set(cur.columns):
+        # The tiles give the average ship time and the share of slow orders; this says where the time goes.
+        modes = operations.shipping_summary(cur)
+        if len(modes) >= 2:
+            fast, slowest = modes.iloc[0], modes.iloc[-1]
+            busy = slowest["order_share"] >= 0.4
+            items.append({"tone": "warn" if busy and slowest["avg_days"] > 4 else "info",
+                          "title": f"{slowest['ship_mode']} is the slowest way to ship",
+                          "body": f"It takes {slowest['avg_days']:.1f} days on average and carries "
+                                  f"{share(slowest['order_share'])} of orders. {fast['ship_mode']} is the fastest "
+                                  f"({fast['avg_days']:.1f} days)."})
     return items
 
 
@@ -379,30 +378,25 @@ def operations_takeaways(cur: pd.DataFrame) -> list[dict]:
 # ----------------------------------------------------------
 
 def forecast_takeaways(result) -> list[dict]:
-    f, y = result.forecast, result.series
+    f = result.forecast
     unit = "month" if result.grain == "Month" else "week"
     fmt = money if result.metric in ("revenue", "profit") else (lambda v: f"{v:,.0f}")
     name = {"revenue": "sales", "profit": "profit", "orders": "orders", "units": "units sold"}.get(result.metric, "")
-    items = [{"tone": "info",
-              "title": f"Expect about {fmt(f.mean.sum())} of {name} in the next {result.horizon} {unit}s",
-              "body": f"Most likely between {fmt(f.lo80.sum())} and {fmt(f.hi80.sum())}."}]
-    year_ago = f.index - (pd.DateOffset(years=1) if result.grain == "Month" else pd.Timedelta(weeks=52))
-    last = y.reindex(year_ago)
-    if last.notna().all() and last.sum():
-        change = (f.mean.sum() - last.sum()) / abs(last.sum())
-        items.append({"tone": "good" if change > 0.02 else "bad" if change < -0.02 else "info",
-                      "title": f"That's {_change_words(change)} on the same {unit}s last year",
-                      "body": f"Last year those {unit}s brought {fmt(last.sum())}."})
+    items = []
     if len(f.mean) >= 3:
-        hi, lo = int(f.mean.argmax()), int(f.mean.argmin())
+        lo = int(f.mean.argmin())
         label = (lambda d: f"{d:%B %Y}") if result.grain == "Month" else (lambda d: f"week of {d:%b %d}")
-        items.append({"tone": "info", "title": f"Busiest {unit} ahead: {label(f.index[hi])}",
-                      "body": f"About {fmt(f.mean[hi])}. Quietest: {label(f.index[lo])} (about {fmt(f.mean[lo])})."})
+        items.append({"tone": "info", "title": f"Quietest {unit} ahead: {label(f.index[lo])}",
+                      "body": f"About {fmt(f.mean[lo])} of {name}. A good time for promotions, or to "
+                              "keep less stock."})
     chosen = result.comparison.set_index("model").loc[result.chosen]
     mape = chosen["mape"]
     if mape is not None and pd.notna(mape):
-        items.append({"tone": "warn" if mape > 0.3 else "info",
-                      "title": f"Past forecasts were off by about {share(mape)} on average",
-                      "body": "Use this as a guide, not a promise: real months land above or below it."
-                              if mape > 0.15 else "That's reliable enough for planning."})
+        if mape > 0.15:
+            items.append({"tone": "warn" if mape > 0.3 else "info", "title": "Use it as a guide, not a promise",
+                          "body": f"Real {unit}s have landed above or below past forecasts. Plan with the "
+                                  "likely range, not only the single number."})
+        else:
+            items.append({"tone": "good", "title": "Reliable enough for planning",
+                          "body": f"Past forecasts landed close to the real {unit}s."})
     return items

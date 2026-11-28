@@ -1,4 +1,7 @@
-"""Sales: what sells, how concentrated revenue is, seasonality and loss-makers."""
+"""Sales: what sells and what loses money, product by product.
+
+Whole-business totals (revenue, orders, order value) live on the Overview and
+discounts on Operations, so this page only talks about products."""
 
 from __future__ import annotations
 
@@ -8,12 +11,12 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from core import insights, metrics
+from core import insights
 from core.analytics import products
 from ui import blocks, charts, shell
 from ui import components as ui
 
-ctx = shell.page("Sales", "What sells, how concentrated revenue is, and where money is lost.")
+ctx = shell.page("Sales", "What sells, what loses money, and when people buy.")
 if ctx is None:
     st.stop()
 if ctx.cur.empty:
@@ -24,13 +27,59 @@ cur = ctx.cur
 t = charts.tokens_for(charts.current_mode())
 has = set(cur.columns)
 
-st.space("small")
-blocks.kpi_row(ctx, ["revenue", "units", "orders", "aov", "discount"])
+
+# ----------------------------------------------------------
+# Product tiles
+# ----------------------------------------------------------
+
+def product_numbers(df: pd.DataFrame) -> dict:
+    out = {}
+    if "quantity" in df.columns:
+        units = df["quantity"].sum()
+        if units:
+            out["units"] = float(units)
+            out["price"] = df["revenue"].sum() / units
+    if "product" in df.columns:
+        out["products"] = float(df["product"].nunique())
+        if "profit" in df.columns:
+            per = df.groupby("product", observed=True)["profit"].sum()
+            out["losing"] = float((per < 0).sum())
+    return out
+
+
+now = product_numbers(cur)
+before = product_numbers(ctx.prev) if ctx.prev is not None and not ctx.prev.empty else {}
+period = blocks.period_label(ctx.window)
+
+
+def _change(key: str):
+    return (now[key] - before[key]) / before[key] if before.get(key) else None
+
+
+tiles = []
+if "units" in now:
+    tiles.append(("Items sold", f"{now['units']:,.0f}", _change("units"), True,
+                  "Total number of items sold in the period."))
+if "products" in now:
+    tiles.append(("Products sold", f"{now['products']:,.0f}", _change("products"), True,
+                  "How many different products sold at least once."))
+if "price" in now:
+    tiles.append(("Avg price per item", charts.money(now["price"]), _change("price"), True,
+                  "Sales divided by items sold."))
+if "losing" in now:
+    tiles.append(("Products losing money", f"{now['losing']:,.0f}", _change("losing"), False,
+                  "Products whose total profit in the period is below zero."))
+if tiles:
+    st.space("small")
+    for col, (label, value, change, good_up, help_text) in zip(st.columns(len(tiles)), tiles):
+        with col:
+            ui.kpi_tile(label, value, change=change, period=period, higher_is_better=good_up,
+                        help_text=help_text)
 st.space("small")
 ui.takeaways("sales-takeaways", insights.sales_takeaways(cur, ctx.hist))
 
 # ----------------------------------------------------------
-# Product mix (treemap) + concentration (Pareto)
+# Product mix (treemap) + loss-makers
 # ----------------------------------------------------------
 
 st.space("small")
@@ -81,62 +130,6 @@ with left:
             charts.show(fig, key="sales-treemap")
 
 with right:
-    if "product" in has:
-        table = products.pareto(cur, "product")
-        abc = products.abc_summary(table).set_index("abc")
-        with ui.card("sales-pareto", "Revenue concentration",
-                     "Share of revenue made by the top x% of products.",
-                     insight=f"The top 20% of products bring in {products.top_share(table, 0.2):.0%} of revenue.",
-                     help="Read left to right: products are sorted from best-selling to worst, and the line adds "
-                          "up their share of revenue. A steep start means a few products bring in most of the "
-                          "money. Class A = the products making the first 80% of revenue."):
-            fig = go.Figure()
-            for cls, x0, x1 in (("A", 0, abc.loc["A", "item_share"]),
-                                ("B", abc.loc["A", "item_share"], abc.loc[["A", "B"], "item_share"].sum())):
-                fig.add_vrect(x0=x0, x1=x1, fillcolor=t["accent_soft"], opacity=0.9 if cls == "A" else 0.45,
-                              line_width=0, layer="below",
-                              annotation_text=f"Class {cls}", annotation_position="bottom right",
-                              annotation_font=dict(size=11, color=t["text_3"]))
-            fig.add_scatter(
-                x=[0, *table["rank_share"]], y=[0, *table["cum_share"]], mode="lines",
-                line=dict(color=t["accent"], width=2), name="Cumulative revenue",
-                hovertemplate="Top %{x:.0%} of products → %{y:.0%} of revenue<extra></extra>",
-            )
-            charts.style(fig, height=300, y_format=".0%", x_format=".0%", hovermode="closest")
-            fig.update_yaxes(range=[0, 1.02])
-            fig.update_xaxes(range=[0, 1], showgrid=True, gridcolor=t["grid"])
-            charts.show(fig, key="sales-pareto")
-            ui.stat_chips([
-                ("Top 20% of products", f"{products.top_share(table, 0.2):.0%} of revenue"),
-                ("Class A", f"{int(abc.loc['A', 'items']):,} of {len(table):,} products"),
-            ])
-
-# ----------------------------------------------------------
-# Seasonality + loss-makers
-# ----------------------------------------------------------
-
-st.space("small")
-left, right = st.columns([7, 5], gap="medium")
-
-with left:
-    with ui.card("sales-season", "Seasonality", "Monthly revenue by year, all history. Stronger blue = more revenue.",
-                 help="Each cell is one month of one year. Read across a row to compare the same month over the "
-                      "years, or down a column to see the shape of a year."):
-        season = products.seasonality(ctx.hist)
-        z = season.values
-        text = [[charts.money(v) if pd.notna(v) else "" for v in row] for row in z]
-        x, y = [str(c) for c in season.columns], [calendar.month_abbr[m] for m in season.index]
-        fig = go.Figure(go.Heatmap(
-            z=z, x=x, y=y, colorscale=charts.sequential_scale(), showscale=False, xgap=2, ygap=2,
-            hovertemplate="%{y} %{x}: %{z:$,.0f}<extra></extra>",
-        ))
-        charts.heatmap_labels(fig, x, y, z, text)
-        charts.style(fig, height=380, hovermode="closest")
-        fig.update_yaxes(autorange="reversed", showgrid=False)
-        fig.update_xaxes(side="top", type="category")
-        charts.show(fig, key="sales-season")
-
-with right:
     if {"product", "profit"} <= has:
         with ui.card("sales-loss", "Biggest loss-makers", "Products with the most negative profit in this period."):
             losses = products.loss_makers(cur, "product", n=10)
@@ -158,13 +151,36 @@ with right:
                 total_loss = losses["profit"].sum()
                 st.caption(f"These {len(losses)} products lost {charts.money(-total_loss)} in total.")
 
+
+# ----------------------------------------------------------
+# Seasonality
+# ----------------------------------------------------------
+
+st.space("small")
+with ui.card("sales-season", "Seasonality", "Monthly revenue by year, all history. Stronger blue = more revenue.",
+             help="Each cell is one month of one year. Read across a row to compare the same month over the "
+                  "years, or down a column to see the shape of a year."):
+    season = products.seasonality(ctx.hist)
+    z = season.values
+    text = [[charts.money(v) if pd.notna(v) else "" for v in row] for row in z]
+    x, y = [str(c) for c in season.columns], [calendar.month_abbr[m] for m in season.index]
+    fig = go.Figure(go.Heatmap(
+        z=z, x=x, y=y, colorscale=charts.sequential_scale(), showscale=False, xgap=2, ygap=2,
+        hovertemplate="%{y} %{x}: %{z:$,.0f}<extra></extra>",
+    ))
+    charts.heatmap_labels(fig, x, y, z, text)
+    charts.style(fig, height=360, hovermode="closest")
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_xaxes(side="top", type="category")
+    charts.show(fig, key="sales-season")
+
 # ----------------------------------------------------------
 # Product table
 # ----------------------------------------------------------
 
 if "product" in has:
     st.space("small")
-    with ui.card("sales-products", "Products", "Every product in the period with its ABC class and 12-month trend."):
+    with st.expander("Look up any product", icon=":material/search:", key="sales-products-open"):
         table = products.product_table(cur, ctx.hist)
         f1, f2, f3, f4 = st.columns([2, 1, 1, 0.5], vertical_alignment="bottom")
         search = f1.text_input("Search", placeholder="Search products…", label_visibility="collapsed",

@@ -135,8 +135,8 @@ st.space("small")
 
 FEATURES = [
     ("layout", "Overview", "Headline KPIs, the trend against last year and what changed.", "views/overview.py", ""),
-    ("tag", "Sales", "Product mix, revenue concentration, seasonality and loss-makers.", "views/sales.py", ""),
-    ("users", "Customers", "Segments, retention by cohort, new vs returning revenue.", "views/customers.py", ""),
+    ("tag", "Sales", "What sells, what loses money, and when people buy.", "views/sales.py", ""),
+    ("users", "Customers", "Your best customers, who comes back and who has gone quiet.", "views/customers.py", ""),
     ("globe", "Regions", "A US map, state rankings and a drill-down to every city.", "views/regions.py", ""),
     ("truck", "Operations", "How discounts hit margin, and how fast orders ship.", "views/operations.py", ""),
     ("sparkles", "Forecast", "Back-tested forecasts with ranges, a what-if simulator and saved runs.",
