@@ -1,5 +1,5 @@
 """
-Upload and review flow, shared by the Home and Data pages.
+Upload and review flow on the Home page.
 
     uploaded = upload.file_picker("home")
     if uploaded is not None:

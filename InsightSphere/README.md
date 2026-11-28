@@ -19,7 +19,6 @@ Built with Streamlit, pandas, Plotly and statsmodels. Everything runs on your ow
 | **Regions** | *Where do sales come from, and where does profit leak?* Region tiles, US state map (revenue or margin), state ranking with profit or loss, and a state explorer down to cities. |
 | **Operations** | *Do discounts pay, and how fast do orders ship?* Margin by discount band, discount vs margin by sub-category, ship modes and how long orders take. |
 | **Forecast** | *What happens next?* Pick what to forecast and how far ahead; see the expected total, the likely range, the busiest month and how accurate it has been, then try a **what-if**: move the discount, price and items-sold meters and see what each one does to profit. The best method is chosen for you by testing on your past data. |
-| **Data** | Data-health checks, the column mapping, a searchable data explorer with CSV/Excel export, and monthly revenue targets. |
 
 **Every page tells you what it means.** The Overview opens with a *bottom line* ("Growing and profitable", "Sales are up, but profit is down", "Losing money") in one plain sentence. Every other page starts with *key takeaways*: a few sentences worked out from your data that add to the tiles above them rather than repeat them, such as "9 states lose money; biggest: Texas", "Discounts of 21–30% and deeper lose money" or "135 good customers have gone quiet". Green means good news, red a problem. Chart titles state their conclusion, harder charts have an ⓘ "how to read this" tip, and every KPI explains itself on hover.
 
@@ -90,7 +89,7 @@ Cleaning is careful rather than clever:
 - **Missing numbers are left missing, never filled in.** Rows without a date or revenue are skipped and counted.
 - Profit is derived as revenue − cost when only cost is given; a discount of `20` is read as 20%.
 
-The Data page shows exactly what was changed.
+The review card you see after uploading shows what was found: rows, columns, empty cells, duplicates and unreadable dates or revenue.
 
 ---
 
