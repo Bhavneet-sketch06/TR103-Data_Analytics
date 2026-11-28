@@ -112,8 +112,12 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
 - **Operations:** 5 tiles, takeaways, margin by discount band, discount vs margin scatter, ship modes,
   and how long orders take.
 - **Forecast:**
-  - Tiles (next N months, likely range, busiest month ahead, typical error), 2 takeaways (quietest
-    month, how far to trust it), a forecast chart with ranges, the method comparison, values and Save run.
+  - Controls in plain words: "What to forecast", "Plan by" (Month/Week), "How many months ahead".
+    The method is always Auto (no Method picker, no method-comparison table: too technical).
+  - Tiles (next N months, likely range, busiest month ahead, "Usually off by"), 2 takeaways (quietest
+    month, how far to trust it), the chart ("What happened" / Forecast / Likely and Possible range),
+    a "Month by month" table (Expected, Could be as low as, Could be as high as), Download CSV and
+    "Save this forecast".
   - **What-if** tab: sliders and a waterfall with a one-sentence result.
   - **Saved runs** tab: compare runs, and delete with confirmation.
 - **Data:** upload or try the sample, Remove dataset, health checks, the mapping table, an explorer with CSV/Excel export, and monthly targets.
