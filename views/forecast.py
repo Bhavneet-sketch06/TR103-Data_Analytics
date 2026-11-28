@@ -1,4 +1,4 @@
-"""Forecast: where the business is heading (Forecast), what would change it (What-if), and saved runs."""
+"""Forecast: where the business is heading (Forecast) and what would change it (What-if)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from core import db, filters, forecasting, insights, simulator
+from core import filters, forecasting, insights, simulator
 from core.schema import FIELD_BY_KEY
 from ui import blocks, charts, shell
 from ui import components as ui
@@ -36,8 +36,7 @@ def _rounded(value: float, kind: str) -> str:
     return f"{prefix}{value:,.0f}"
 
 
-forecast_tab, whatif_tab, runs_tab = st.tabs(
-    [":material/insights: Forecast", ":material/tune: What-if", ":material/history: Saved runs"])
+forecast_tab, whatif_tab = st.tabs([":material/insights: Forecast", ":material/tune: What-if"])
 
 # ==========================================================
 # FORECAST
@@ -56,7 +55,7 @@ with forecast_tab:
         or "Month"
     max_h = 12 if grain == "Month" else 26
     horizon = c3.slider(f"How many {GRAIN_UNIT[grain]}s ahead", 3 if grain == "Month" else 4, max_h,
-                        6 if grain == "Month" else 8, key=f"fc-h-{grain}")
+                        6 if grain == "Month" else 8, key=f"fc-h-{grain}", format=f"%d {GRAIN_UNIT[grain]}s")
     # Several methods are tested on your past data and the most accurate one is used.
     model = "Auto"
 
@@ -152,25 +151,10 @@ with forecast_tab:
                                     ("hi80", "Could be as high as"))},
             },
         )
-        a, b = st.columns([1, 1])
-        with a:
+        with st.container(horizontal=True, horizontal_alignment="left"):
             blocks.download(out.rename(columns={"period": unit, "forecast": "expected", "lo80": "low",
                                                 "hi80": "high"}),
                             f"forecast_{metric}_{grain.lower()}.csv", key="fc-dl", label="Download CSV")
-        with b:
-            if st.button("Save this forecast", icon=":material/bookmark_add:", width="stretch", key="fc-save"):
-                db.save_run(
-                    dataset_name=ctx.dataset.name, dataset_digest=ctx.dataset.digest, metric=metric,
-                    grain=grain, horizon=horizon, model=result.chosen,
-                    mape=float(chosen["mape"]) if chosen["mape"] is not None and pd.notna(chosen["mape"]) else None,
-                    params={"filters": filters.selections(), "requested_model": model,
-                            "mase": float(chosen["mase"]) if pd.notna(chosen["mase"]) else None},
-                    results={"index": [d.isoformat() for d in f.index],
-                             **{c: getattr(f, c).tolist() for c in ("mean", "lo80", "hi80", "lo95", "hi95")},
-                             "history_index": [d.isoformat() for d in shown.index],
-                             "history": shown.tolist()},
-                )
-                st.toast("Saved. You'll find it in the Saved runs tab.", icon=":material/check_circle:")
 
 # ==========================================================
 # WHAT-IF
@@ -198,20 +182,85 @@ with whatif_tab:
             for key in ("wi-discount", "wi-price", "wi-volume"):
                 st.session_state[key] = 0
 
+        # The sliders' current values (they rerun the page when moved), so the effects can be
+        # worked out first and shown next to each slider.
+        d, p, v = (int(st.session_state.get(k, 0)) for k in ("wi-discount", "wi-price", "wi-volume"))
+        result_sim = simulator.simulate(baseline_revenue, response, simulator.Levers(d / 100, p / 100, v / 100))
+        effect = {name: value for name, value in result_sim["steps"][1:]}   # Discount / Price / Volume
+        diverging = charts.diverging_scale()
+        neg, pos = diverging[1][1], diverging[-2][1]
+
+        avg_discount = float(recent["discount"].mean())
+        monthly_items = float(recent["quantity"].sum()) / 12 if "quantity" in recent else None
+
+        def _signed(value: int, up: str, down: str, unit: str) -> str:
+            if value == 0:
+                return "No change"
+            return f"{abs(value)}{unit} {up if value > 0 else down}"
+
+        levers = [
+            dict(key="wi-discount", name="Discounts", icon="tag", lo=-10, hi=10, value=d, step="Discount",
+                 fmt="%+d pts", label="Make discounts bigger or smaller",
+                 tip="Moves every discount up or down by this many points. Bigger discounts usually sell more "
+                     "but keep less profit per sale.",
+                 reads=_signed(d, "deeper", "smaller", " pts"),
+                 example=(f"Average discount {avg_discount:.0%} → {max(0.0, avg_discount + d / 100):.0%}" if d
+                          else f"Average discount stays {avg_discount:.0%}")),
+            dict(key="wi-price", name="Prices", icon="dollar", lo=-10, hi=10, value=p, step="Price",
+                 fmt="%+d%%", label="Raise or lower prices",
+                 tip="Changes every price before any discount. Your costs stay the same, so higher prices "
+                     "mean more profit per item.",
+                 reads=_signed(p, "higher", "lower", "%"),
+                 example=f"A $100 item → ${100 * (1 + p / 100):.0f}" if p else "Prices stay as they are"),
+            dict(key="wi-volume", name="Items sold", icon="rows", lo=-20, hi=20, value=v, step="Volume",
+                 fmt="%+d%%", label="Sell more or fewer items",
+                 tip="Changes how many items you sell. More items means more sales, and more costs too.",
+                 reads=_signed(v, "more", "fewer", "%"),
+                 example=((f"About {monthly_items:,.0f} items a month → {monthly_items * (1 + v / 100):,.0f}" if v
+                           else f"About {monthly_items:,.0f} items a month, as now") if monthly_items
+                          else (f"100 items → {100 + v}" if v else "Same number of items"))),
+        ]
+
+        meter_css = []
         left, right = st.columns([4, 8], gap="medium")
         with left:
-            with ui.card("wi-levers", "Try a change", f"Starting point: {baseline_label}."):
-                d = st.slider("Give bigger or smaller discounts (points)", -10, 10, 0, key="wi-discount",
-                              help="+5 means every discount is 5 points deeper (e.g. 15% off becomes 20% off).")
-                p = st.slider("Raise or lower prices (%)", -10, 10, 0, key="wi-price",
-                              help="Changes the price before any discount. Your costs stay the same.")
-                v = st.slider("Sell more or fewer items (%)", -20, 20, 0, key="wi-volume",
-                              help="More items sold also means more costs.")
+            with ui.card("wi-levers", "Try a change", f"Starting point: {baseline_label}. "
+                                                      "Move a slider and watch profit change."):
+                for lever in levers:
+                    change = effect.get(lever["step"], 0.0)
+                    tone = "flat" if abs(change) < 0.5 else ("up" if change > 0 else "down")
+                    color = {"up": pos, "down": neg, "flat": t["text_3"]}[tone]
+                    effect_text = ("No effect on profit" if tone == "flat"
+                                   else f"{'+' if change > 0 else '−'}{charts.money(abs(change))} profit")
+                    ui.render(
+                        f'<div class="is-lever-head"><span class="is-lever-icon">{ui.icon(lever["icon"], 16)}</span>'
+                        f'<span class="is-lever-name">{lever["name"]}{ui.info_tip(lever["tip"])}</span>'
+                        f'<span class="is-lever-value{" on" if lever["value"] else ""}">{ui.esc(lever["reads"])}'
+                        "</span></div>"
+                    )
+                    st.slider(lever["label"], lever["lo"], lever["hi"], 0, key=lever["key"], format=lever["fmt"],
+                              label_visibility="collapsed")
+                    ui.render(
+                        f'<div class="is-lever-foot"><span>{ui.esc(lever["example"])}</span>'
+                        f'<span class="is-lever-effect" style="color:{color}">{ui.esc(effect_text)}</span></div>'
+                    )
+                    # Fill the meter from its centre (no change) out to the thumb, in the effect's color.
+                    at = (lever["value"] - lever["lo"]) / (lever["hi"] - lever["lo"]) * 100
+                    a, b = sorted((50.0, at))
+                    rail = "var(--is-border)"
+                    meter_css.append(
+                        f'.st-key-{lever["key"]} [style*="touch-action"] > div:first-child {{'
+                        f"background: linear-gradient(to right, {rail} 0%, {rail} {a}%, {color} {a}%, "
+                        f"{color} {b}%, {rail} {b}%, {rail} 100%) !important; }}"
+                        f'.st-key-{lever["key"]} [style*="touch-action"] > div:nth-child(2) {{'
+                        f"border-color: {color if tone != 'flat' else 'var(--is-accent)'} !important; }}"
+                    )
                 st.button("Start over", icon=":material/restart_alt:", on_click=_reset_levers, width="stretch",
                           key="wi-reset")
                 st.caption("The discount effect is based on how profit moved with discounts in your last 12 "
                            "months of sales. It's a pattern from your data, not a guarantee.")
-        result_sim = simulator.simulate(baseline_revenue, response, simulator.Levers(d / 100, p / 100, v / 100))
+        with st.container(key="hidden-wi-meters"):
+            ui.render(f"<style>{''.join(meter_css)}</style>")
         with right:
             r1, r2, r3 = st.columns(3)
             base_rev, base_profit = result_sim["baseline_revenue"], result_sim["baseline_profit"]
@@ -246,8 +295,6 @@ with whatif_tab:
                               "slider, and you get the new profit (right). Blue raises profit, orange lowers it."):
                 names = {"Baseline": "Profit now", "Discount": "Discounts", "Price": "Prices", "Volume": "Items sold"}
                 steps = [(names.get(n, n), v) for n, v in result_sim["steps"]]
-                diverging = charts.diverging_scale()
-                neg, pos = diverging[1][1], diverging[-2][1]
                 fig = go.Figure(go.Waterfall(
                     x=[s for s, _ in steps] + ["New profit"],
                     y=[v for _, v in steps] + [0],
@@ -288,72 +335,3 @@ with whatif_tab:
                                      "across your order lines in the last 12 months."),
                         },
                     )
-
-# ==========================================================
-# SAVED RUNS
-# ==========================================================
-
-with runs_tab:
-    st.space("xsmall")
-    runs = db.list_runs()
-    if runs.empty:
-        ui.empty_state("No saved forecasts yet",
-                       "On the Forecast tab, press “Save this forecast” to keep it here and compare later.",
-                       icon_name="chart")
-    else:
-        runs = runs.assign(created_at=pd.to_datetime(runs["created_at"]), mape=runs["mape"] * 100,
-                           metric=runs["metric"].map(lambda m: forecasting.METRICS.get(m, m)))
-        with ui.card("runs-table", "Saved forecasts", "Newest first. Tick one or more to see them on a chart, "
-                                                         "or to delete them."):
-            event = st.dataframe(
-                runs, hide_index=True, width="stretch", height=charts.table_height(len(runs), 10),
-                key="runs-select", on_select="rerun", selection_mode="multi-row",
-                column_order=["created_at", "dataset_name", "metric", "horizon", "grain", "mape"],
-                column_config={
-                    "created_at": st.column_config.DatetimeColumn("Saved", format="MMM D, YYYY h:mm a"),
-                    "dataset_name": st.column_config.TextColumn("Dataset"),
-                    "metric": st.column_config.TextColumn("Forecast of"),
-                    "horizon": st.column_config.NumberColumn("Ahead", width="small"),
-                    "grain": st.column_config.TextColumn("By", width="small"),
-                    "mape": blocks.pct_column("Usually off by", width="small"),
-                },
-            )
-            picked = runs.iloc[event.selection.rows]["id"].tolist() if event and event.selection.rows else []
-
-            @st.dialog("Delete saved forecasts")
-            def _confirm_delete(ids):
-                st.write(f"Delete {len(ids)} saved forecast{'s' if len(ids) != 1 else ''}? This can't be undone.")
-                a, b = st.columns(2)
-                if a.button("Cancel", width="stretch"):
-                    st.rerun()
-                if b.button("Delete", type="primary", width="stretch"):
-                    db.delete_runs(ids)
-                    st.session_state.pop("runs-select", None)
-                    st.rerun()
-
-            with st.container(horizontal=True, horizontal_alignment="right"):
-                if st.button("Delete selected", icon=":material/delete:", disabled=not picked, key="runs-delete"):
-                    _confirm_delete(picked)
-            if not picked:
-                st.caption("Tip: tick the box at the start of a row to see that forecast on a chart.")
-
-        if picked:
-            st.space("small")
-            with ui.card("runs-compare", "Compare forecasts", "Each saved forecast against what really happened."):
-                fig = go.Figure()
-                first = db.get_run(picked[0])["results"]
-                fig.add_scatter(x=pd.to_datetime(first["history_index"]), y=first["history"], name="What happened",
-                                mode="lines", line=dict(color=t["text_2"], width=2))
-                colors = charts.series_colors()
-                for i, run_id in enumerate(picked[:8]):
-                    run = db.get_run(run_id)
-                    res = run["results"]
-                    label = f"Saved {pd.Timestamp(run['created_at']):%b %d, %H:%M}"
-                    fig.add_scatter(x=pd.to_datetime(res["index"]), y=res["mean"], name=label,
-                                    mode="lines+markers", line=dict(color=colors[i % len(colors)], width=2, dash="dash"),
-                                    marker=dict(size=5))
-                charts.style(fig, height=340, legend=True, y_format="~s", x_format="%b %Y")
-                charts.show(fig, key="runs-compare")
-                if len({db.get_run(i)["metric"] for i in picked}) > 1:
-                    st.caption("These forecasts are of different things (e.g. revenue and orders), so compare "
-                           "their shapes rather than their sizes.")

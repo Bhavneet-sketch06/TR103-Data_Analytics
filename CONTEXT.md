@@ -65,7 +65,8 @@ core/             pure pandas, unit-tested; no UI
   simulator.py    what-if: discount (data-driven slope per category), price, volume; waterfall steps
   analytics/      customers.py (RFM, cohorts, new vs returning), products.py (Pareto/ABC, loss-makers,
                   discount bands, seasonality), operations.py (shipping, US state detection)
-  db.py           SQLite database/insightsphere.db (git-ignored): revenue targets, saved forecast runs
+  db.py           SQLite database/insightsphere.db (git-ignored): revenue targets. Its forecast-runs
+                  functions still exist (and are tested) but no page uses them since Saved runs was removed.
 ui/
   tokens.py       single source of design tokens (light/dark) -> CSS variables + config.toml
   theme.css       all styling, written against --is-* variables
@@ -86,7 +87,7 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
 
 - Home (`/`, the landing page; no sidebar)
 - Analytics: Overview (`/overview`), Sales, Customers, Regions, Operations
-- Planning: Forecast (`/forecast`), with Forecast / What-if / Saved runs tabs
+- Planning: Forecast (`/forecast`), with Forecast / What-if tabs
 - Data (`/data`)
 
 ## What each page shows
@@ -116,10 +117,12 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
     The method is always Auto (no Method picker, no method-comparison table: too technical).
   - Tiles (next N months, likely range, busiest month ahead, "Usually off by"), 2 takeaways (quietest
     month, how far to trust it), the chart ("What happened" / Forecast / Likely and Possible range),
-    a "Month by month" table (Expected, Could be as low as, Could be as high as), Download CSV and
-    "Save this forecast".
-  - **What-if** tab: sliders and a waterfall with a one-sentence result.
-  - **Saved runs** tab: compare runs, and delete with confirmation.
+    a "Month by month" table (Expected, Could be as low as, Could be as high as) and Download CSV.
+  - **What-if** tab: three lever meters (Discounts, Prices, Items sold). Each says what its position
+    means ("5 pts deeper"), gives an example ("Average discount 16% -> 21%") and its own profit effect.
+    The meter fills from the centre in blue (profit up) or orange (profit down), colored per slider by
+    CSS injected for `.st-key-wi-*`. Then result tiles, the waterfall and a by-category table.
+  - The Saved runs tab was removed at the user's request (2026-11-28).
 - **Data:** upload or try the sample, Remove dataset, health checks, the mapping table, an explorer with CSV/Excel export, and monthly targets.
 
 ## Gotchas learned the hard way
