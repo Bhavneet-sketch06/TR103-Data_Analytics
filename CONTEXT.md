@@ -157,6 +157,9 @@ git worktree add <some-folder> tr103-main
 cd <some-folder> && git fetch tr103 && git merge --ff-only tr103/main
 ```
 
+- **If `git subtree merge` says "working tree has modifications"**, Windows temp clean-up has emptied the worktree's files.
+  - Check that `git status` there lists only deletions (` D`).
+  - Then run `git restore .` in the worktree and retry.
 - **Check that GitHub matches the project:** run `git fetch tr103`, then `git rev-parse "rebuild/v2^{tree}"` must equal `git rev-parse "tr103/main:InsightSphere"`.
 - **State at handoff (2026-11-28):** they matched. The only uncommitted item is the `Report/` folder, which is untracked on purpose (see below).
 
