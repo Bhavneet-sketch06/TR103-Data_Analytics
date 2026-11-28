@@ -1,6 +1,8 @@
 # InsightSphere: context for the next session
 
-A handoff note. Read this first to continue the work without re-discovering it. Last updated 2026-11-13.
+A handoff note. Read this first to continue the work without re-discovering it. Last updated 2026-11-28.
+
+**In short:** the dashboard is finished and pushed to GitHub. A TR-103 training report about it is in `Report/` (local only, not pushed). No work is in progress; wait for the user's next request.
 
 ## What this is
 
@@ -25,9 +27,13 @@ The original plan file: `C:\Users\bhavn\.claude\plans\indexed-toasting-fog.md`.
 
 ## Run and test
 
+From a terminal (e.g. VS Code's) in the project folder:
+
 ```bash
-python -m streamlit run app.py      # opens http://localhost:8501
+cd "C:\Users\bhavn\OneDrive\Desktop\Business_Insights_Dashboard"
+python -m streamlit run app.py      # opens http://localhost:8501; Ctrl+C stops it
 python -m pytest                    # 111 tests, about 1.5 minutes
+python -m pip install -r requirements-dev.txt   # only on a new machine or "module not found"
 ```
 
 - **Python setup:** the packages are installed in the system Python 3.14. The `venv/` folder is old and empty; ignore it.
@@ -151,11 +157,33 @@ git worktree add <some-folder> tr103-main
 cd <some-folder> && git fetch tr103 && git merge --ff-only tr103/main
 ```
 
-- **Check that GitHub matches the project:** `git rev-parse "rebuild/v2^{tree}"` must equal `git rev-parse "tr103/main:InsightSphere"`.
-- **State at handoff:** both pointed to the same content (`77047cb…`), and nothing was uncommitted.
+- **Check that GitHub matches the project:** run `git fetch tr103`, then `git rev-parse "rebuild/v2^{tree}"` must equal `git rev-parse "tr103/main:InsightSphere"`.
+- **State at handoff (2026-11-28):** they matched. The only uncommitted item is the `Report/` folder, which is untracked on purpose (see below).
+
+## TR-103 training report (separate from the app)
+
+- **What and where:** `Report/TR103_Training_Report_Bhavneet_Kour.docx`. This is the user's college training report about InsightSphere, in the GNDEC "Four Weeks Training" Word format. It was written in another session on 2026-11-13.
+- **Not in git, on purpose.** The user said "not yet" to pushing it, so **ask before committing it**. The usual push-as-you-go rule doesn't cover it. It also holds personal details (name, roll numbers), and the repo is public.
+- **The user's rules for the report:**
+  - Write in the first person, in a plain student voice, so it reads as the user's own work. Use "%" rather than "per cent".
+  - Keep it to **50–55 pages** in total (it was 55 at handoff).
+  - Week plan:
+    - weeks 1–3: Python, NumPy, pandas and Matplotlib;
+    - week 4: Seaborn, then the project starts;
+    - week 5: the analysis pages;
+    - week 6: forecasting, testing and the report.
+  - The project must never look crammed into the last week.
+  - Results figures come from the Superstore sample. Never invent numbers.
+- **Still for the user to fill in** (highlighted yellow in the document):
+  - the GNDEC logo and the declaration date;
+  - the Director's and the trainer's names;
+  - the HoD's name and the company address.
+  - The Principal's name (copied from the college's sample) isn't highlighted, but also needs checking.
+- **How it was built:** Node docx-js scripts in a temporary session folder, now gone. Word's COM automation updated the contents fields and exported a PDF to check page counts. To edit it now, either change the .docx directly (e.g. python-docx, or by hand in Word), or regenerate it after rewriting the scripts.
 
 ## Possible next steps (none requested yet)
 
+- Finish the training report's highlighted fields, then decide whether to push it.
 - Deploy for free on Streamlit Community Cloud, so the dashboard opens from a link.
 - Update the old `origin` repo (`Bhavneet-sketch06/InsightSphere`) to the new version.
 - After any visible UI change, retake `static/hero-*.png` and `docs/screenshots/*`.
