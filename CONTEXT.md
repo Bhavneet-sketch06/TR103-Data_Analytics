@@ -1,6 +1,6 @@
 # InsightSphere: context for the next session
 
-A handoff note. Read this first to continue the work without re-discovering it. Last updated 2026-11-28.
+A handoff note. Read this first to continue the work without re-discovering it. Last updated 2026-11-28 (upload review card redesigned the same day).
 
 **In short:** the dashboard is finished and pushed to GitHub. A TR-103 training report about it is in `Report/` (local only, not pushed). No work is in progress; wait for the user's next request.
 
@@ -32,7 +32,7 @@ From a terminal (e.g. VS Code's) in the project folder:
 ```bash
 cd "C:\Users\bhavn\OneDrive\Desktop\Business_Insights_Dashboard"
 python -m streamlit run app.py      # opens http://localhost:8501; Ctrl+C stops it
-python -m pytest                    # 111 tests, about 1.5 minutes
+python -m pytest                    # 113 tests, about 1.5 minutes
 python -m pip install -r requirements-dev.txt   # only on a new machine or "module not found"
 ```
 
@@ -69,7 +69,8 @@ ui/
   blocks.py       KPI row (+ hover help), trend card, ranked bars, cross-filter charts, cached forecast/anomalies
   charts.py       Plotly house style, color maps, heatmap labels, formatters
   shell.py        page shell: header with date controls + theme switch, sidebar, PageContext, page()
-  upload.py       shared upload + column-mapping flow (Home and Data pages)
+  upload.py       shared upload + review card (Home and Data pages): rows, columns, time covered, revenue,
+                  health check, unlocked views; column matching collapsed, opens itself only on a problem
   report.py       one-click self-contained HTML report (inline SVG charts), prints to A4 PDF
 views/            one file per page: home, overview, sales, customers, regions, operations, forecast, data
 static/           hero images, served at app/static/ (enableStaticServing = true)
@@ -88,7 +89,8 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
 
 - **Home:**
   - A hero ("Your sales, decoded.") with the fixed screenshot.
-  - "Upload your data" scrolls to a big drop zone where column mapping happens.
+  - "Upload your data" scrolls to a big drop zone. After a drop, a review card sums up the file
+    (stats from `ingest.upload_summary`) with "Continue to dashboard".
   - "Try sample data"; "Continue with <file>" when data is loaded.
   - Feature cards and a footer.
 - **Overview:**
