@@ -245,3 +245,33 @@ def test_messy_export_is_read_cleanly():
     assert ds.report["blank_rows_removed"] >= 1
     assert ds.report["duplicates_removed"] == 2                       # blank rows aren't counted here
     assert set(df["region"]) == {"Ireland", "Spain", "Portugal", "France"}   # "ireland " normalised
+
+
+# ----------------------------------------------------------
+# Upload review summary
+# ----------------------------------------------------------
+
+def test_upload_summary_counts_come_from_the_file():
+    raw = pd.DataFrame({
+        "Order Date": ["2024-01-05", "2024-02-10", "not a date", "2024-03-01", "2024-03-01", None],
+        "Sales": [100, 200, 50, 25, 25, None],
+        "Region": ["West", None, "East", "East", "East", None],
+    })
+    cleaned, report = clean_dataset(raw)
+    s = ingest.upload_summary(cleaned, report, suggest_mapping(cleaned.columns))
+    assert s["rows_in_file"] == 6 and s["columns"] == 3
+    assert s["blank_rows"] == 1 and s["duplicates"] == 1
+    assert s["no_date"] == 1 and s["no_revenue"] == 0
+    assert s["rows_ready"] == 3
+    assert s["revenue_total"] == 325
+    assert s["months"] == 3
+    assert s["missing_cells"] == 1 and s["missing_top"] == ["Region"]
+    unlocked = dict(s["unlocks"])
+    assert unlocked["Revenue trend"] and unlocked["Regions"] and not unlocked["Customers"]
+
+
+def test_upload_summary_without_required_fields():
+    cleaned, report = clean_dataset(pd.DataFrame({"Name": ["a", "b"]}))
+    s = ingest.upload_summary(cleaned, report, {"order_date": None, "revenue": None})
+    assert s["rows_ready"] is None and s["revenue_total"] is None and s["months"] is None
+    assert not dict(s["unlocks"])["Forecast"]

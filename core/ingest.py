@@ -166,6 +166,72 @@ def build(data: bytes, filename: str, mapping_json: str) -> tuple[pd.DataFrame, 
     return df, {**report, **notes, "final_rows": len(df)}
 
 
+# Features a mapping unlocks, in the order the review screen lists them.
+UNLOCKS: list[tuple[str, tuple[str, ...]]] = [
+    ("Revenue trend", ("order_date", "revenue")),
+    ("Forecast", ("order_date", "revenue")),
+    ("Profit and margin", ("profit", "cost")),
+    ("Customers", ("customer_id",)),
+    ("Products", ("product",)),
+    ("Categories", ("category",)),
+    ("Regions", ("region",)),
+    ("US map", ("state",)),
+    ("Discounts", ("discount",)),
+    ("Shipping", ("ship_date", "ship_mode")),
+]
+_ALL_NEEDED = {("order_date", "revenue")}  # these need every field; the rest need any one
+
+
+def upload_summary(cleaned: pd.DataFrame, report: dict, mapping: dict) -> dict:
+    """
+    What the review screen shows before a file is used: size, date span,
+    revenue total and health checks, all counted from the file itself.
+    `cleaned` and `report` come from read_and_clean(); `mapping` is the
+    user's current column choice.
+    """
+    rows_in_file = int(report.get("original_rows", len(cleaned)))
+    missing_by_col = report.get("missing_by_column", {})
+    summary = {
+        "rows_in_file": rows_in_file,
+        "columns": int(report.get("original_cols", cleaned.shape[1])),
+        "blank_rows": int(report.get("blank_rows_removed", 0)),
+        "duplicates": int(report.get("duplicates_removed", 0)),
+        "missing_cells": int(sum(missing_by_col.values())),
+        "missing_share": 0.0,
+        "missing_top": sorted(missing_by_col, key=missing_by_col.get, reverse=True)[:2],
+        "fields_mapped": sum(1 for v in mapping.values() if v),
+        "no_date": None, "no_revenue": None, "rows_ready": None,
+        "date_min": None, "date_max": None, "months": None, "revenue_total": None,
+    }
+    cells = len(cleaned) * cleaned.shape[1]
+    if cells:
+        summary["missing_share"] = summary["missing_cells"] / cells
+
+    date_col, revenue_col = mapping.get("order_date"), mapping.get("revenue")
+    ok = pd.Series(True, index=cleaned.index)
+    if date_col in cleaned.columns:
+        dates = parse_dates(cleaned[date_col])
+        summary["no_date"] = int(dates.isna().sum())
+        ok &= dates.notna()
+        if dates.notna().any():
+            summary["date_min"], summary["date_max"] = dates.min(), dates.max()
+            summary["months"] = int(dates.dropna().dt.to_period("M").nunique())
+    if revenue_col in cleaned.columns:
+        revenue = pd.to_numeric(cleaned[revenue_col], errors="coerce")
+        summary["no_revenue"] = int(revenue.isna().sum())
+        ok &= revenue.notna()
+        summary["revenue_total"] = float(revenue[ok].sum())
+    if date_col in cleaned.columns and revenue_col in cleaned.columns:
+        summary["rows_ready"] = int(ok.sum())
+
+    summary["unlocks"] = [
+        (label, all(mapping.get(f) for f in fields) if fields in _ALL_NEEDED
+         else any(mapping.get(f) for f in fields))
+        for label, fields in UNLOCKS
+    ]
+    return summary
+
+
 def mapping_json(mapping: dict) -> str:
     return json.dumps({k: mapping.get(k) for k in sorted(mapping)}, sort_keys=True)
 

@@ -60,7 +60,7 @@ if uploaded is not None:
         st.toast(f"{name} is now active across all pages.", icon=":material/check_circle:")
         st.rerun()
 
-    upload.mapping_step(uploaded, "data", on_done=_done)
+    upload.mapping_step(uploaded, "data", on_done=_done, confirm_label="Use this data")
     st.stop()
 
 if dataset is None:
