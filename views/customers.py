@@ -1,4 +1,4 @@
-"""Customers: who buys, who comes back, and who is slipping away."""
+"""Customers: who buys, who comes back, who is slipping away, and who matters most."""
 
 from __future__ import annotations
 
@@ -49,15 +49,13 @@ tiles = [
      metrics.kpi_series(recent, "customers").tolist()),
     ("New customers", f"{now['new']:,}", _change("new"), "pct", None),
     ("Repeat rate", charts.pct(now["repeat_rate"]), _change("repeat_rate", pp=True), "pp", None),
-    ("Avg spend", charts.money(now["revenue_per_customer"]), _change("revenue_per_customer"),
+    ("Avg spend per customer", charts.money(now["revenue_per_customer"]), _change("revenue_per_customer"),
      "pct", None),
-    ("Avg orders", f"{now['orders_per_customer']:.2f}", _change("orders_per_customer"), "pct", None),
 ]
 helps = {
     "New customers": "Customers whose first-ever order falls in this period.",
     "Repeat rate": "Share of this period's customers who have ordered more than once, ever.",
-    "Avg spend": "Revenue per customer in this period.",
-    "Avg orders": "Orders per customer in this period.",
+    "Avg spend per customer": "Revenue per customer in this period.",
 }
 for col, (label, value, change, kind, spark) in zip(st.columns(len(tiles)), tiles):
     with col:
@@ -115,44 +113,6 @@ with ui.card("cust-rfm", "Customer segments",
                            left_on="customer_id", right_index=True, how="left")
         blocks.download(export.drop(columns=["r", "f", "m"]), "customer_segments.csv", key="cust-rfm-dl",
                         label="Customer list (CSV)")
-
-# ----------------------------------------------------------
-# Cohort retention
-# ----------------------------------------------------------
-
-st.space("small")
-grain = customers.cohort_grain(hist)
-unit = "month" if grain == "M" else "quarter"
-matrix = customers.cohorts(hist, grain, n_cohorts=12, max_age=12, min_size=10)
-with ui.card("cust-cohorts", "Do customers come back?",
-             f"Customers grouped by the {unit} of their first order; each cell is the share who ordered again "
-             f"that many {unit}s later. Groups under 10 customers are hidden.",
-             help=f"Each row is a group of customers who first bought in the same {unit}. Moving right, each "
-                  f"cell shows what share of that group ordered again 1, 2, 3... {unit}s later. Darker, higher "
-                  f"numbers mean more loyal customers."):
-    if matrix.empty:
-        ui.empty_state("Not enough customers for cohorts", "Each cohort needs at least 10 customers.")
-    else:
-        ages = [c for c in matrix.columns if c != "size"]
-        labels = [(f"{d:%b %Y}" if grain == "M" else f"{d.year} Q{d.quarter}") + f"  ({n})"
-                  for d, n in zip(matrix.index, matrix["size"])]
-        z = matrix[ages].to_numpy(dtype=float)
-        shown = z.copy()
-        shown[:, 0] = float("nan")          # period 0 is always 100%; keep it out of the color scale
-        text = [[("" if pd.isna(v) else f"{v:.0%}") for v in row] for row in z]
-        x = [str(a) for a in ages]
-        fig = go.Figure(go.Heatmap(
-            z=shown, x=x, y=labels, text=text, colorscale=charts.sequential_scale(), showscale=False,
-            xgap=2, ygap=2, hoverongaps=False,
-            hovertemplate=f"%{{y}}<br>{unit.title()} %{{x}}: %{{text}} active<extra></extra>",
-        ))
-        charts.heatmap_labels(fig, x, labels, shown, text)
-        charts.style(fig, height=34 * len(labels) + 60, hovermode="closest")
-        fig.update_yaxes(autorange="reversed", showgrid=False, type="category")
-        fig.update_xaxes(side="top", type="category", title_text=f"{unit.title()}s since first order",
-                         title_font=dict(size=11, color=t["text_3"]))
-        charts.show(fig, key="cust-cohorts")
-        st.caption(f"Cohort size in brackets. {unit.title()} 0 is the first {unit} (always 100%).")
 
 # ----------------------------------------------------------
 # New vs returning + top customers

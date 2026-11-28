@@ -89,9 +89,11 @@ with forecast_tab:
                     period="sum of the monthly 80% ranges" if grain == "Month" else "sum of the weekly 80% ranges",
                     help_text="Adding up each period's range overstates the total's uncertainty a little.")
     with k3:
-        ui.kpi_tile("Method", result.chosen,
-                    period="the most accurate on past data" if model == "Auto" else "chosen manually",
-                    help_text="Three methods are tried on past data; the one that predicted it best is used.")
+        busiest = int(f.mean.argmax())
+        when = f"{f.index[busiest]:%b %Y}" if grain == "Month" else f"Wk of {f.index[busiest]:%b %d}"
+        ui.kpi_tile(f"Busiest {unit} ahead", when, period=f"about {blocks.fmt(f.mean[busiest], kind)}",
+                    help_text=f"The {unit} with the highest forecast. The method used "
+                              f"({result.chosen}) is listed in the accuracy table below.")
     with k4:
         if chosen["mape"] is not None and pd.notna(chosen["mape"]):
             accuracy, foot = f"{chosen['mape']:.1%}", "average error in back-tests"

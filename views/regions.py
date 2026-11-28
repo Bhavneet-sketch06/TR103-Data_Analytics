@@ -1,4 +1,4 @@
-"""Regions: where revenue and margin come from, down to state and city."""
+"""Regions: where sales come from and where profit leaks, region by region and state by state."""
 
 from __future__ import annotations
 
@@ -61,12 +61,8 @@ picked_state = None
 if "state" in has:
     st.space("small")
     states = metrics.breakdown(cur, "state")
-    if has_prev:
-        before = prev.groupby("state", observed=True)["revenue"].sum()
-        states["change_pct"] = [(r - before.get(s, 0)) / before.get(s) * 100 if before.get(s) else None
-                                for s, r in zip(states["state"], states["revenue"])]
     is_us = operations.looks_like_us_states(states["state"])
-    left, right = st.columns([7, 5], gap="medium")
+    left, right = st.columns([6, 6], gap="medium")
     with left:
         with ui.card("reg-map", "Revenue by state" if is_us else "Top states",
                      "Click a state to explore it below.",
@@ -108,64 +104,21 @@ if "state" in has:
             picked = blocks.drill_chart(fig, f"reg-map-{metric}")
             picked_state = picked[0] if picked else None
     with right:
-        with ui.card("reg-states", "State ranking", f"Revenue and margin in the period"
-                     + (f", change {period}" if has_prev else "") + "."):
+        with ui.card("reg-states", "State ranking", "Best-selling states first, and whether each one makes money."):
             if "margin" in states:
-                states["result"] = ["Making money" if m > 0 else "Losing money" if m < 0 else "Break-even"
+                states["result"] = ["Profit" if m > 0 else "Loss" if m < 0 else "Even"
                                     for m in states["margin"].fillna(0)]
-            columns = [c for c in ("state", "revenue", "margin", "result", "change_pct") if c in states]
+            columns = [c for c in ("state", "revenue", "margin", "result") if c in states]
             st.dataframe(
                 blocks.as_percent(states[columns], "margin"), hide_index=True, width="stretch", height=430,
                 column_config={
                     "state": st.column_config.TextColumn("State"),
                     "revenue": st.column_config.NumberColumn("Revenue", format="dollar"),
                     "margin": blocks.pct_column("Margin", width="small"),
-                    "result": st.column_config.TextColumn("Result", width="small"),
-                    "change_pct": st.column_config.NumberColumn("Change", format="%+.0f%%", width="small"),
+                    "result": st.column_config.TextColumn("Result", width="small",
+                                                          help="Profit = this state makes money; Loss = it loses money."),
                 },
             )
-
-# ----------------------------------------------------------
-# Breakdown table
-# ----------------------------------------------------------
-
-levels = [d for d in ("region", "state", "city") if d in has]
-st.space("small")
-with ui.card("reg-table", "Breakdown", "Revenue, profit and margin at each geographic level."):
-    a, b = st.columns([3, 1], vertical_alignment="center")
-    level = a.segmented_control("Level", levels, default=levels[0], key="reg-level",
-                                format_func=lambda d: FIELD_BY_KEY[d].label,
-                                label_visibility="collapsed") or levels[0]
-    keys = levels[: levels.index(level) + 1]
-    agg = {"revenue": ("revenue", "sum"), "orders": ("order_id", "nunique")}
-    if "profit" in has:
-        agg["profit"] = ("profit", "sum")
-    if "customer_id" in has:
-        agg["customers"] = ("customer_id", "nunique")
-    table = cur.groupby(keys, observed=True).agg(**agg).reset_index()
-    if "profit" in table:
-        table["margin"] = table["profit"] / table["revenue"].where(table["revenue"] != 0)
-    if has_prev:
-        before = prev.groupby(keys, observed=True)["revenue"].sum().rename("previous").reset_index()
-        table = table.merge(before, on=keys, how="left")
-        table["change_pct"] = (table["revenue"] - table["previous"]) / table["previous"].where(table["previous"] != 0) * 100
-        table = table.drop(columns="previous")
-    table = table.sort_values("revenue", ascending=False)
-    with b:
-        with st.container(horizontal=True, horizontal_alignment="right"):
-            blocks.download(table, f"breakdown_{level}.csv", key="reg-table-dl")
-    config = {k: st.column_config.TextColumn(FIELD_BY_KEY[k].label) for k in keys}
-    config.update({
-        "revenue": st.column_config.NumberColumn("Revenue", format="dollar"),
-        "orders": st.column_config.NumberColumn("Orders", format="%d"),
-        "customers": st.column_config.NumberColumn("Customers", format="%d"),
-        "profit": st.column_config.NumberColumn("Profit", format="dollar"),
-        "margin": blocks.pct_column("Margin"),
-        "change_pct": blocks.change_column("Change"),
-    })
-    st.dataframe(blocks.as_percent(table, "margin"), hide_index=True, width="stretch",
-                 height=charts.table_height(len(table), 12), column_config=config)
-    st.caption(f"{len(table):,} rows")
 
 # ----------------------------------------------------------
 # State explorer

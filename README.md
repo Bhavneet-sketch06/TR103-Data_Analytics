@@ -13,15 +13,15 @@ Built with Streamlit, pandas, Plotly and statsmodels. Everything runs on your ow
 | Page | What it answers |
 |---|---|
 | **Home** | What the app does; upload a file and confirm how its columns map. |
-| **Overview** | Headline KPIs with change vs last year (or the previous period) and 12-month sparklines, the revenue trend against the comparison period, **alerts** for unusual months, the biggest changes, revenue by category and region, top movers, and **Download report**. |
-| **Sales** | Product mix (treemap colored by margin), revenue concentration (Pareto and ABC classes), seasonality heatmap, loss-making products, searchable product table with 12-month trends. |
-| **Customers** | RFM segments (Champions, At risk, ...), retention by cohort, new vs returning revenue, top customers. |
-| **Regions** | Region tiles, US state map (revenue or margin), state ranking, region / state / city breakdown, state explorer. |
-| **Operations** | Margin and loss-making share by discount band, discount vs margin by sub-category, ship modes, ship-time trend and distribution. |
+| **Overview** | *Is the business doing well?* The bottom line, headline KPIs with change vs last year and 12-month sparklines, the trend against the comparison period, **alerts** for unusual months and what grew or shrank, and **Download report**. |
+| **Sales** | *What sells, and what loses money?* Product tiles (items sold, products sold, price per item, products losing money), product mix colored by margin, the biggest loss-makers, seasonality, and a product lookup. |
+| **Customers** | *Who buys, and do they come back?* Customer tiles, RFM segments (Champions, At risk, ...), new vs returning revenue, top customers. |
+| **Regions** | *Where do sales come from, and where does profit leak?* Region tiles, US state map (revenue or margin), state ranking with profit or loss, and a state explorer down to cities. |
+| **Operations** | *Do discounts pay, and how fast do orders ship?* Margin by discount band, discount vs margin by sub-category, ship modes and how long orders take. |
 | **Forecast** | Forecast with 80% and 95% ranges, model comparison from back-tests, a **what-if** simulator (discount, price, volume) and **saved runs** you can compare. |
 | **Data** | Data-health checks, the column mapping, a searchable data explorer with CSV/Excel export, and monthly revenue targets. |
 
-**Every page tells you what it means.** The Overview opens with a *bottom line* ("Growing and profitable", "Sales are up, but profit is down", "Losing money") in one plain sentence. Every other page starts with *key takeaways*: three to five sentences worked out from your data, such as "9 states lose money; biggest: Texas", "Discounts of 21–30% and deeper lose money" or "135 good customers have gone quiet". Green means good news, red a problem. Chart titles state their conclusion, harder charts have an ⓘ "how to read this" tip, and every KPI explains itself on hover.
+**Every page tells you what it means.** The Overview opens with a *bottom line* ("Growing and profitable", "Sales are up, but profit is down", "Losing money") in one plain sentence. Every other page starts with *key takeaways*: a few sentences worked out from your data that add to the tiles above them rather than repeat them, such as "9 states lose money; biggest: Texas", "Discounts of 21–30% and deeper lose money" or "135 good customers have gone quiet". Green means good news, red a problem. Chart titles state their conclusion, harder charts have an ⓘ "how to read this" tip, and every KPI explains itself on hover.
 
 Clicking a bar on the Overview filters every page; filters show as removable chips. Light and dark themes switch instantly from the top of every page.
 
