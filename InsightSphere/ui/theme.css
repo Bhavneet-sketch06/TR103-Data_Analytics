@@ -908,6 +908,66 @@ hr { border-color: var(--is-border) !important; margin: 0.5rem 0 1rem !important
   [data-testid="stTabs"] [data-testid="stTab"] p { font-size: 14px; }
 }
 
+/* ==========================================================
+   Sliders as meters (every slider), and the What-if levers
+   ========================================================== */
+
+/* Rail: thicker and rounded. Thumb: a large white knob with an accent ring.
+   Streamlit 1.59: [data-testid=stSlider] [role=group] > [style*=touch-action] > rail, thumb, tick bar. */
+[data-testid="stSlider"] [style*="touch-action"] > div:first-child {
+  height: 8px !important; border-radius: 99px;
+}
+/* Room for the value above the larger knob, so it never touches the label */
+[data-testid="stSlider"] [role="group"] { margin-top: 14px; }
+[data-testid="stSlider"] [style*="touch-action"] > div:nth-child(2) {
+  width: 22px !important; height: 22px !important;
+  background: var(--is-surface) !important;
+  border: 3px solid var(--is-accent); box-sizing: border-box;
+  box-shadow: 0 2px 8px -2px rgba(16, 16, 24, 0.35);
+  cursor: grab; z-index: 2;
+  transition: scale .15s ease, box-shadow .15s ease;
+}
+[data-testid="stSlider"] [style*="touch-action"] > div:nth-child(2):hover,
+[data-testid="stSlider"] [style*="touch-action"] > div:nth-child(2):focus-within {
+  scale: 1.15; box-shadow: 0 0 0 6px var(--is-accent-soft), 0 2px 8px -2px rgba(16, 16, 24, 0.35);
+}
+/* The value above the knob, and the scale (min and max) under the rail, always visible */
+[data-testid="stSliderThumbValue"] p { font-size: 13px !important; font-weight: 700; color: var(--is-accent-text) !important; }
+[data-testid="stSliderTickBar"] { opacity: 1 !important; }
+[data-testid="stSliderTickBar"] p { font-size: 12px !important; font-weight: 500; color: var(--is-text-3) !important; }
+
+/* What-if levers: a center mark for "no change"; the value is read out in the header instead of above the knob */
+.st-key-card-wi-levers [data-testid="stSliderThumbValue"] { display: none; }
+.st-key-card-wi-levers [data-testid="stSlider"] [role="group"] { margin-top: 0; }
+.st-key-card-wi-levers [style*="touch-action"]::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 18px;
+  transform: translate(-50%, -50%); border-radius: 2px; background: var(--is-border-strong);
+}
+[data-testid="stMarkdownContainer"]:has(> .is-lever-head, > .is-lever-foot) { margin: 0; }
+.is-lever-head {
+  display: flex; align-items: center; gap: 10px; margin-top: 18px;
+  padding-top: 16px; border-top: 1px solid var(--is-border);
+}
+.st-key-card-wi-levers [data-testid="stElementContainer"]:has(.is-lever-head):nth-child(2) .is-lever-head,
+.st-key-card-wi-levers .is-card-head + * .is-lever-head { border-top: 0; padding-top: 0; }
+.is-lever-icon {
+  flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+  color: var(--is-accent); background: var(--is-accent-soft);
+}
+.is-lever-name { font-size: 15.5px; font-weight: 650; color: var(--is-text); }
+.is-lever-value {
+  margin-left: auto; flex: none; white-space: nowrap;
+  font-size: 13.5px; font-weight: 650; padding: 4px 11px; border-radius: 999px;
+  color: var(--is-text-2); background: var(--is-neutral-soft);
+  transition: background .15s ease, color .15s ease;
+}
+.is-lever-value.on { color: var(--is-accent-text); background: var(--is-accent-soft); }
+.is-lever-foot {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;
+  font-size: 13.5px; color: var(--is-text-2); margin-top: -4px;
+}
+.is-lever-effect { font-weight: 700; white-space: nowrap; }
+
 @media (prefers-reduced-motion: reduce) {
   .stApp *, .stApp *::before { animation: none !important; transition: none !important; }
 }

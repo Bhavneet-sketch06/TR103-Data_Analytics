@@ -18,7 +18,7 @@ Built with Streamlit, pandas, Plotly and statsmodels. Everything runs on your ow
 | **Customers** | *Who buys, and do they come back?* Customer tiles, RFM segments (Champions, At risk, ...), new vs returning revenue, top customers. |
 | **Regions** | *Where do sales come from, and where does profit leak?* Region tiles, US state map (revenue or margin), state ranking with profit or loss, and a state explorer down to cities. |
 | **Operations** | *Do discounts pay, and how fast do orders ship?* Margin by discount band, discount vs margin by sub-category, ship modes and how long orders take. |
-| **Forecast** | *What happens next?* Pick what to forecast and how far ahead; see the expected total, the likely range, the busiest month and how accurate it has been, then try a **what-if** (discounts, prices, items sold) and keep **saved forecasts** to compare. The best method is chosen for you by testing on your past data. |
+| **Forecast** | *What happens next?* Pick what to forecast and how far ahead; see the expected total, the likely range, the busiest month and how accurate it has been, then try a **what-if**: move the discount, price and items-sold meters and see what each one does to profit. The best method is chosen for you by testing on your past data. |
 | **Data** | Data-health checks, the column mapping, a searchable data explorer with CSV/Excel export, and monthly revenue targets. |
 
 **Every page tells you what it means.** The Overview opens with a *bottom line* ("Growing and profitable", "Sales are up, but profit is down", "Losing money") in one plain sentence. Every other page starts with *key takeaways*: a few sentences worked out from your data that add to the tiles above them rather than repeat them, such as "9 states lose money; biggest: Texas", "Discounts of 21–30% and deeper lose money" or "135 good customers have gone quiet". Green means good news, red a problem. Chart titles state their conclusion, harder charts have an ⓘ "how to read this" tip, and every KPI explains itself on hover.
@@ -127,7 +127,7 @@ core/                data and analysis (pure pandas, unit-tested)
   forecasting.py     models, back-tests, intervals
   simulator.py       what-if levers
   analytics/         customers (RFM, cohorts), products (Pareto, ABC), operations
-  db.py              SQLite: revenue targets, saved forecast runs
+  db.py              SQLite: revenue targets
 ui/                  design system: tokens, theme CSS, components, charts, report
 views/               one file per page
 static/              landing-page hero images
