@@ -74,7 +74,7 @@ ui/
   blocks.py       KPI row (+ hover help), trend card, ranked bars, cross-filter charts, cached forecast/anomalies
   charts.py       Plotly house style, color maps, heatmap labels, formatters
   shell.py        page shell: header with date controls + theme switch, sidebar, PageContext, page()
-  upload.py       shared upload + review card (Home and Data pages): rows, columns, time covered, revenue,
+  upload.py       upload + review card on the Home page: rows, columns, time covered, revenue,
                   health check, unlocked views; column matching collapsed, opens itself only on a problem
   report.py       one-click self-contained HTML report (inline SVG charts), prints to A4 PDF
 views/            one file per page: home, overview, sales, customers, regions, operations, forecast, data
@@ -88,7 +88,7 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
 - Home (`/`, the landing page; no sidebar)
 - Analytics: Overview (`/overview`), Sales, Customers, Regions, Operations
 - Planning: Forecast (`/forecast`), with Forecast / What-if tabs
-- Data (`/data`)
+- There is no Data page: it was removed on 2026-11-28 because Home already handles uploads.
 
 ## What each page shows
 
@@ -123,7 +123,9 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
     The meter fills from the centre in blue (profit up) or orange (profit down), colored per slider by
     CSS injected for `.st-key-wi-*`. Then result tiles, the waterfall and a by-category table.
   - The Saved runs tab was removed at the user's request (2026-11-28).
-- **Data:** upload or try the sample, Remove dataset, health checks, the mapping table, an explorer with CSV/Excel export, and monthly targets.
+- **Data page: removed** (2026-11-28, the user found it redundant with Home). Uploading a new file on Home
+  replaces the current one. Lost with it: Remove dataset, the row explorer/export and the monthly-target
+  editor (`blocks._revenue_target` still reads saved targets, so tiles show progress only if targets exist).
 
 ## Gotchas learned the hard way
 

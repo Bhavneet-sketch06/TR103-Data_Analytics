@@ -52,9 +52,6 @@ PAGES = {
     "Planning": [
         st.Page("views/forecast.py", title="Forecast", icon=":material/insights:", url_path="forecast"),
     ],
-    "Data": [
-        st.Page("views/data.py", title="Data", icon=":material/database:", url_path="data"),
-    ],
 }
 
 page = st.navigation(PAGES, position="sidebar")

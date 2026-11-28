@@ -11,7 +11,7 @@ from core.schema import suggest_mapping
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = Path(__file__).parent / "fixtures"
 PAGES = ["views/home.py", "views/overview.py", "views/sales.py", "views/customers.py", "views/regions.py",
-         "views/operations.py", "views/forecast.py", "views/data.py"]
+         "views/operations.py", "views/forecast.py"]
 
 
 def upload_digest(name: str) -> str:

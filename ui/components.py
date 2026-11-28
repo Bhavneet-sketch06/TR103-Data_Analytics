@@ -307,10 +307,12 @@ def locked_state(feature: str, missing_fields) -> None:
     fields = ", ".join(missing_fields)
     empty_state(
         f"{feature} needs more columns",
-        f"Map {fields} on the Data page to unlock this view.",
+        f"This view needs a {fields} column. Upload a file that has one on the Home page, "
+        "and match it when you review the file.",
         icon_name="lock",
     )
-    st.page_link("views/data.py", label="Go to Data", icon=":material/arrow_forward:")
+    with st.container(horizontal=True, horizontal_alignment="center"):
+        st.page_link("views/home.py", label="Upload a file", icon=":material/upload:")
 
 
 def no_data_state(page: str) -> None:
