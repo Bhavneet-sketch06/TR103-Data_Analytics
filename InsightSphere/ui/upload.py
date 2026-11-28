@@ -60,14 +60,13 @@ def _share(x: float) -> str:
 
 def _header(name: str, size: int, ready: bool) -> str:
     kind = "Excel" if name.lower().endswith((".xlsx", ".xls")) else "CSV"
-    status = (f'<span class="is-review-status good">{ui.icon("check", 14)}Ready to analyse</span>' if ready
-              else f'<span class="is-review-status warn">{ui.icon("alert", 14)}Needs a quick fix</span>')
+    tone, text = ("good", "Ready to analyse") if ready else ("warn", "Needs a quick fix")
     return (
         '<div class="is-review-head">'
-        f'<div class="is-review-file"><div class="is-review-icon">{ui.icon("file", 20)}</div>'
+        f'<div class="is-review-file"><div class="is-review-icon">{ui.icon("file", 24)}</div>'
         f'<div style="min-width:0"><div class="is-review-name" title="{ui.esc(name)}">{ui.esc(name)}</div>'
-        f'<div class="is-review-meta">{kind} file · {_file_size(size)}</div></div></div>'
-        f"{status}</div>"
+        f'<div class="is-review-meta">{kind} file · {_file_size(size)} · checked on your computer</div></div></div>'
+        f'<span class="is-review-status {tone}"><span class="is-review-dot"></span>{text}</span></div>'
     )
 
 
@@ -84,18 +83,20 @@ def _stats(s: dict) -> str:
     else:
         span_value, span_sub = "—", "match an order date below"
     revenue_value = money(s["revenue_total"]) if s["revenue_total"] is not None else "—"
-    tiles = [
-        ("rows", "Rows", f"{s['rows_in_file']:,}", rows_sub),
-        ("columns", "Columns", f"{s['columns']:,}", f"{s['fields_mapped']} used by the dashboard"),
-        ("calendar", "Time covered", span_value, span_sub),
-        ("dollar", "Total revenue", revenue_value,
+    tiles = [  # (icon, tint from the chart palette, label, value, note)
+        ("rows", 1, "Rows", f"{s['rows_in_file']:,}", rows_sub),
+        ("columns", 7, "Columns", f"{s['columns']:,}", f"{s['fields_mapped']} used by the dashboard"),
+        ("calendar", 2, "Time covered", span_value, span_sub),
+        ("dollar", 3, "Total revenue", revenue_value,
          "from the rows ready to analyse" if s["revenue_total"] is not None else "match a revenue column below"),
     ]
     return '<div class="is-review-stats">' + "".join(
-        f'<div class="is-review-stat"><div class="is-review-stat-label">{ui.icon(ic, 14)}{label}</div>'
+        f'<div class="is-review-stat" style="--tone: var(--is-series-{tint})">'
+        f'<div class="is-review-stat-top"><span class="is-review-stat-icon">{ui.icon(ic, 18)}</span>'
+        f'<span class="is-review-stat-label">{label}</span></div>'
         f'<div class="is-review-stat-value">{ui.esc(value)}</div>'
         f'<div class="is-review-stat-sub">{ui.esc(sub)}</div></div>'
-        for ic, label, value, sub in tiles
+        for ic, tint, label, value, sub in tiles
     ) + "</div>"
 
 
@@ -144,25 +145,33 @@ def _checks(s: dict) -> list[dict]:
 def _check_grid(checks: list[dict]) -> str:
     icons = {"good": "check", "warn": "alert", "info": "info"}
     return '<div class="is-review-checks">' + "".join(
-        f'<div class="is-review-check"><span class="is-list-icon {c["tone"]}">{ui.icon(icons[c["tone"]], 14)}</span>'
-        f'<div><div class="is-list-title">{ui.esc(c["title"])}</div>'
-        f'<div class="is-list-body">{ui.esc(c["body"])}</div></div></div>'
+        f'<div class="is-review-check {c["tone"]}"><span class="is-review-check-icon">{ui.icon(icons[c["tone"]], 18)}</span>'
+        f'<div style="min-width:0"><div class="is-review-check-title">{ui.esc(c["title"])}</div>'
+        f'<div class="is-review-check-body">{ui.esc(c["body"])}</div></div></div>'
         for c in checks
     ) + "</div>"
 
 
 def _unlocks(unlocks) -> str:
     pills = "".join(
-        f'<span class="is-review-unlock on">{ui.icon("check", 13)}{ui.esc(label)}</span>' if on else
+        f'<span class="is-review-unlock on">{ui.icon("check", 15)}{ui.esc(label)}</span>' if on else
         f'<span class="is-review-unlock off" title="Needs a column your file may not have">'
-        f'{ui.icon("lock", 12)}{ui.esc(label)}</span>'
+        f'{ui.icon("lock", 14)}{ui.esc(label)}</span>'
         for label, on in unlocks
     )
     return f'<div class="is-review-unlocks">{pills}</div>'
 
 
-def _section(label: str) -> str:
-    return f'<div class="is-review-label">{ui.esc(label)}</div>'
+def _section(label: str, icon_name: str, badge: str, tone: str) -> str:
+    return (f'<div class="is-review-label"><span class="is-review-label-icon">{ui.icon(icon_name, 16)}</span>'
+            f'<span>{ui.esc(label)}</span><span class="is-review-badge {tone}">{ui.esc(badge)}</span></div>')
+
+
+def _health_badge(checks: list[dict]) -> tuple[str, str]:
+    to_look = sum(c["tone"] == "warn" for c in checks)
+    if to_look:
+        return f"{to_look} to look at", "warn"
+    return ("All clear", "good") if all(c["tone"] == "good" for c in checks) else ("Fixed for you", "info")
 
 
 # ----------------------------------------------------------
@@ -218,8 +227,12 @@ def mapping_step(uploaded, key: str, *, on_done: Callable[[str], None],
             ui.render(_header(uploaded.name, uploaded.size, ready=not problems) + _stats(summary))
             for problem in problems:
                 st.warning(problem, icon=":material/error:")
-            ui.render(_section("Health check") + _check_grid(_checks(summary))
-                      + _section("What you'll be able to see") + _unlocks(summary["unlocks"]))
+            checks = _checks(summary)
+            unlocked = sum(on for _, on in summary["unlocks"])
+            ui.render(_section("Health check", "shield", *_health_badge(checks)) + _check_grid(checks)
+                      + _section("What you'll be able to see", "layout",
+                                 f"{unlocked} of {len(summary['unlocks'])} views", "info")
+                      + _unlocks(summary["unlocks"]))
 
         with st.container(horizontal=True, horizontal_alignment="right", key=f"review-actions-{key}"):
             cancel = st.button("Cancel", type="tertiary", key=f"cancel-{key}")
