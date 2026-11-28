@@ -46,6 +46,8 @@ def clean_dataset(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df, report = _remove_duplicates(df, report)
     df, report = _standardize_text_columns(df, report)
     df, report = _convert_obvious_types(df, report)
+    # Empty cells in the rows that are kept, per column, before labels become "Unknown".
+    report["missing_by_column"] = {str(c): int(n) for c, n in df.isna().sum().items() if n}
     df, report = _handle_missing_values(df, report)
 
     report["cleaned_rows"] = len(df)
