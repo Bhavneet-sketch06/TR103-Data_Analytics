@@ -48,7 +48,7 @@ with forecast_tab:
     metric_options = [m for m in forecasting.METRICS
                       if m in ("revenue", "orders") or (m == "profit" and "profit" in history)
                       or (m == "units" and "quantity" in history)]
-    c1, c2, c3, c4 = st.columns([2.2, 1.2, 2, 1.6], vertical_alignment="bottom", gap="medium")
+    c1, c2, c3, c4 = st.columns([3, 1.5, 1.7, 1.3], vertical_alignment="bottom", gap="medium")
     metric = c1.segmented_control("Metric", metric_options, default="revenue", key="fc-metric",
                                   format_func=forecasting.METRICS.get) or "revenue"
     grain = c2.segmented_control("Grain", list(forecasting.SEASON), default="Month", key="fc-grain") or "Month"
