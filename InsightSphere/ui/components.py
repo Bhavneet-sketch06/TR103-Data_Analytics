@@ -193,7 +193,8 @@ def card(key: str, title: str = "", subtitle: str = "", *, height="content", hel
             render(
                 '<div class="is-card-head"><div>'
                 + (f'<div class="is-card-title">{esc(title)}{info_tip(help) if help else ""}</div>' if title else "")
-                + (f'<div class="is-card-insight">{esc(insight)}</div>' if insight else "")
+                + (f'<div class="is-card-insight">{icon("sparkles", 15)}<span>{esc(insight)}</span></div>'
+                   if insight else "")
                 + (f'<div class="is-card-sub">{esc(subtitle)}</div>' if subtitle else "")
                 + "</div></div>"
             )
@@ -217,8 +218,8 @@ def item_list(items) -> None:
     for item in items:
         tone = item.get("tone", "info")
         rows.append(
-            "<li>"
-            f'<span class="is-list-icon {tone}">{icon(item.get("icon", _TONE_ICON.get(tone, "info")), 14)}</span>'
+            f'<li class="{tone}">'
+            f'<span class="is-list-icon {tone}">{icon(item.get("icon", _TONE_ICON.get(tone, "info")), 15)}</span>'
             f'<div><div class="is-list-title">{esc(item["title"])}</div>'
             + (f'<div class="is-list-body">{esc(item["body"])}</div>' if item.get("body") else "")
             + "</div></li>"
@@ -234,7 +235,7 @@ def verdict_banner(verdict: dict) -> None:
     tone = verdict.get("tone", "info")
     render(
         f'<div class="is-verdict is-verdict-{tone}">'
-        f'<div class="is-verdict-icon">{icon(_VERDICT_ICON.get(tone, "info"), 20)}</div>'
+        f'<div class="is-verdict-icon">{icon(_VERDICT_ICON.get(tone, "info"), 24)}</div>'
         f'<div><div class="is-verdict-label">Bottom line</div>'
         f'<div class="is-verdict-title">{esc(verdict["headline"])}</div>'
         f'<div class="is-verdict-body">{esc(verdict["body"])}</div></div></div>'
@@ -248,15 +249,15 @@ def takeaways(key: str, items, title: str = "Key takeaways",
         return
     with card(key):
         render(
-            f'<div class="is-takeaways-head">{icon("sparkles", 16)}<span>{esc(title)}</span></div>'
-            f'<div class="is-card-sub" style="margin-bottom:6px">{esc(subtitle)}</div>'
+            f'<div class="is-takeaways-head"><span class="is-takeaways-icon">{icon("sparkles", 18)}</span>'
+            f'<div><div>{esc(title)}</div><div class="is-card-sub">{esc(subtitle)}</div></div></div>'
         )
         rows = []
         for item in items:
             tone = item.get("tone", "info")
             rows.append(
-                "<li>"
-                f'<span class="is-list-icon {tone}">{icon(item.get("icon", _TONE_ICON.get(tone, "info")), 14)}</span>'
+                f'<li class="{tone}">'
+                f'<span class="is-list-icon {tone}">{icon(item.get("icon", _TONE_ICON.get(tone, "info")), 16)}</span>'
                 f'<div><div class="is-list-title">{esc(item["title"])}</div>'
                 + (f'<div class="is-list-body">{esc(item["body"])}</div>' if item.get("body") else "")
                 + "</div></li>"

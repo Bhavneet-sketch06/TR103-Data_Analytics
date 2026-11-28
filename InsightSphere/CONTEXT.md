@@ -21,7 +21,7 @@ The original plan file: `C:\Users\bhavn\.claude\plans\indexed-toasting-fog.md`.
 - **Push as you go.** Commit and push every finished step to GitHub (see "Git and GitHub" below) without being asked. Never force-push.
 - **Plain language everywhere.** The user isn't technical. Avoid jargon ("vs last year", not "vs LY"; "pts", not "pp"; "Method / Typical error", not "model / MASE"). Pages should say what to conclude: profit or loss, up or down, what to do.
 - **Never present made-up numbers.** Every sentence and figure must be computed from the data.
-- **"Clean SaaS" look** (Stripe/Linear-like) with designed light and dark themes. Check UI changes in **both themes**, and at 1440, 1280, 768 and 390 px.
+- **"Clean SaaS" look** (Stripe/Linear-like) with designed light and dark themes, plus gentle motion: cards rise in, tiles lift on hover, insights sit in highlighted callouts. Keep text large enough to read at a glance. Check UI changes in **both themes**, and at 1440, 1280, 768 and 390 px.
 - **The app starts empty.** Nothing is analysed until a file is uploaded, or until "Try sample data" is pressed on purpose.
 - **The landing page hero is a fixed screenshot** of the dashboard (`static/hero-light.png`, `static/hero-dark.png`). It's shown whatever data is loaded, with no caption under it. Retake it if the Overview's look changes.
 
@@ -129,6 +129,13 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
 - **Headless-browser screenshots (Edge over CDP)** were used for visual QA. The scripts lived in the session scratchpad, which is temporary, so recreate them if needed.
   - Use a random debugging port and wait about 15 seconds for Streamlit to render.
   - The in-app browser pane is too small for layout checks.
+- **Styling hooks that changed in Streamlit 1.59:**
+  - Tabs are react-aria: `[role=tablist] > [data-testid=stTab][aria-selected]`, not `[data-baseweb=tab]`.
+  - Segmented controls: `[data-testid=stButtonGroup] button[data-variant=segmented_control][aria-checked]`.
+- **Entrance animations use `animation-fill-mode: backwards`**, never `both`. With `both` the finished
+  animation keeps `transform: none` applied and silently cancels the hover lift on tiles and cards.
+- **KPI tiles use a container query** (`.is-kpi { container-type: inline-size }`): in tiles narrower than
+  215px the change badge sits under the label in every tile alike, so the numbers line up.
 - **Shell heredocs** in this Windows Git Bash sometimes choke on apostrophes. Write longer edit scripts to a file and run them.
 
 ## Git and GitHub
