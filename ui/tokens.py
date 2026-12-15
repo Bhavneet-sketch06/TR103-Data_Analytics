@@ -143,7 +143,9 @@ def config_toml() -> str:
     return f"""# Generated from ui/tokens.py — run `python -m ui.tokens` after changing tokens.
 
 [server]
-headless = false
+# true: no browser auto-open and no first-run email prompt. A hosted copy (Streamlit Community
+# Cloud) has nobody to answer that prompt, so with false the server never starts.
+headless = true
 runOnSave = false
 # Serves ./static/ at /app/static/ (the landing page's hero images).
 enableStaticServing = true
