@@ -9,7 +9,9 @@ A handoff note. Read this first to continue the work without re-discovering it. 
 InsightSphere is a Streamlit sales-analytics dashboard. The owner rebuilt it from a 5.5/10 student project into something close to a real-world BI product. The main ideas:
 
 - Upload any sales CSV or Excel file, confirm the column mapping, and every page fills in.
-- It runs locally, and the data is never uploaded anywhere.
+- Run locally, the data never leaves the machine. Deployed (Streamlit Community Cloud, main file
+  `InsightSphere/app.py` in the TR103 repo), uploads sit only on the app's server and are cleared on restart,
+  so in-app wording avoids "never leaves your computer".
 - It's built for non-technical users: every page states its conclusions in plain words.
 
 **Status: complete.** Phases 1, 2, 3 and 5 of the rebuild plan are done, along with a final plain-language pass. Phase 4 (a Claude "Ask AI" assistant) was **deliberately skipped**: the owner decided the app is complete without it, and it would need an API key and paid credit. Don't add AI features unless asked.

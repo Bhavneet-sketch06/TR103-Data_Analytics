@@ -67,8 +67,8 @@ with text_col:
                          key="cta-continue"):
                 st.switch_page("views/overview.py")
             st.button("Upload a new file", icon=":material/upload:", on_click=_scroll_to_upload, key="cta-new")
-    ui.render(f'<div class="is-hero-note">{ui.icon("lock", 13)}Your file is processed on this machine '
-              "and never uploaded anywhere.</div>")
+    ui.render(f'<div class="is-hero-note">{ui.icon("lock", 13)}Your file is only used to build your dashboard '
+              "and is never shared.</div>")
 
 
 # The hero image is fixed: a real screenshot of the Overview with the bundled
