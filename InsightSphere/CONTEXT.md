@@ -156,6 +156,16 @@ tests/            unit tests + AppTest renders of every page with 4 uploads (sam
   215px the change badge sits under the label in every tile alike, so the numbers line up.
 - **Shell heredocs** in this Windows Git Bash sometimes choke on apostrophes. Write longer edit scripts to a file and run them.
 
+## Deployment
+
+- **Live:** https://insightsphere-dashboard.streamlit.app (Streamlit Community Cloud, deployed 2026-12-15).
+- **Source:** repo `Bhavneet-sketch06/TR103-Data_Analytics`, branch `main`, main file `InsightSphere/app.py`,
+  Python 3.14 (the version the tests pass on). No secrets needed.
+- It redeploys by itself when `tr103/main` changes; if it shows "Oh no. Error running app", open
+  Manage app (bottom right) for the logs, and use ⋮ → Reboot app after pushing a fix.
+- First deploy failed because `headless = false` made Streamlit wait at its first-run email prompt; it is now `true`.
+- Vercel was considered and ruled out: it can't keep a Streamlit server and its live connection running.
+
 ## Git and GitHub
 
 - **Branch:** work happens on `rebuild/v2` (the old `master` has only the original commit).

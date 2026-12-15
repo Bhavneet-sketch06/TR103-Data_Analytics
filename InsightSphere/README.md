@@ -2,6 +2,8 @@
 
 **Your sales, decoded.** Upload any sales export (CSV or Excel) and get a full business dashboard: KPIs against last year, product and customer analysis, a map of regions, discount and shipping insights, back-tested forecasts, anomaly alerts, a what-if simulator and a one-click report.
 
+**Live demo:** https://insightsphere-dashboard.streamlit.app (press “Try sample data”).
+
 Built with Streamlit, pandas, Plotly and statsmodels. Run it on your own machine and your data never leaves it. On a hosted copy (such as Streamlit Community Cloud), an uploaded file is kept only on the app's server, is never shared, and is cleared when the app restarts.
 
 ![Landing page](docs/screenshots/landing.png)
