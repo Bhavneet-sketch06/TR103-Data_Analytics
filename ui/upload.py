@@ -65,7 +65,7 @@ def _header(name: str, size: int, ready: bool) -> str:
         '<div class="is-review-head">'
         f'<div class="is-review-file"><div class="is-review-icon">{ui.icon("file", 24)}</div>'
         f'<div style="min-width:0"><div class="is-review-name" title="{ui.esc(name)}">{ui.esc(name)}</div>'
-        f'<div class="is-review-meta">{kind} file · {_file_size(size)} · checked on your computer</div></div></div>'
+        f'<div class="is-review-meta">{kind} file · {_file_size(size)} · checked on upload</div></div></div>'
         f'<span class="is-review-status {tone}"><span class="is-review-dot"></span>{text}</span></div>'
     )
 
