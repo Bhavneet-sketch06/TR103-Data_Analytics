@@ -57,7 +57,7 @@ pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-The app opens in your browser at http://localhost:8501. It starts empty: upload a file on the Home page, or press **Try sample data** to explore with the bundled Superstore dataset.
+Then open http://localhost:8501 in your browser (the terminal prints the link). It starts empty: upload a file on the Home page, or press **Try sample data** to explore with the bundled Superstore dataset.
 
 To run the tests:
 

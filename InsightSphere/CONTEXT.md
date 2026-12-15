@@ -44,7 +44,7 @@ python -m pip install -r requirements-dev.txt   # only on a new machine or "modu
 
 - **Python setup:** the packages are installed in the system Python 3.14. The `venv/` folder is old and empty; ignore it.
 - **Requirements:** `requirements.txt` lists streamlit 1.59, pandas 3, numpy 2, plotly 6, statsmodels 0.15 and openpyxl. `requirements-dev.txt` adds pytest.
-- **`.claude/launch.json`** (git-ignored) runs a preview server on port 8510 with `--server.headless true`. `.streamlit/config.toml` itself has `headless = false`, so `streamlit run` opens the user's browser.
+- **`.claude/launch.json`** (git-ignored) runs a preview server on port 8510 with `--server.headless true`. `.streamlit/config.toml` has `headless = true`: with `false`, Streamlit Community Cloud hangs at the first-run email prompt and the app never starts. So locally `streamlit run` doesn't open a browser; open http://localhost:8501.
 - **`.streamlit/config.toml` is generated.** Change `ui/tokens.py`, then run `python -m ui.tokens` to rewrite it.
 
 ## Architecture
